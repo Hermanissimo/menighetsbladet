@@ -3,285 +3,273 @@ const path = require('path');
 const assert = require('node:assert/strict');
 const { createTestServer } = require('../helpers/test_server.js');
 const { setupNetworkMocks } = require('../helpers/network_mocks.js');
+const { runCrudRoundtripCase } = require('../helpers/crud_roundtrip_harness.js');
 
 (async () => {
-  console.log('=== E2E: Deep Dive on All Modals, State Leakage & Dismissals ===');
+  console.log('=== E2E UI: Deep Dive on All Modals (Dismissals, Guardrails & 9-Step CRUD Round-Trip) ===');
   const fixturePath = path.resolve(__dirname, '..', 'fixtures', 'test_source.json');
-  const server = await createTestServer({ customDataPath: fixturePath });
-  console.log(`Test server running on ${server.url}`);
-
   const browser = await chromium.launch({ headless: true });
-  const context = await browser.newContext();
-  const page = await context.newPage();
-
-  const errors = [];
-  page.on('pageerror', err => {
-    if (!err.message.includes('_leaflet_pos')) errors.push(err.message);
-  });
-  page.on('console', msg => {
-    if (msg.type() === 'error' && !msg.text().includes('404') && !msg.text().includes('_leaflet_pos') && !msg.text().includes('ERR_NAME_NOT_RESOLVED')) {
-      errors.push(msg.text());
-    }
-  });
 
   try {
-    await setupNetworkMocks(page);
-    await page.goto(server.url, { waitUntil: 'domcontentloaded' });
-    await page.waitForSelector('#tabs-nav');
+    // =========================================================================
+    // PART A: MODAL DISMISSAL VECTORS, ANTI-STATE LEAKAGE, DROPDOWNS & CLOSE GUARD
+    // =========================================================================
+    console.log('\n--- Part A: Modal Dismissal Vectors, State Cleanup, Cancel & Close Guard ---');
+    const server = await createTestServer({ customDataPath: fixturePath });
+    const context = await browser.newContext();
+    const page = await context.newPage();
 
-    // ========================================================
-    // 1. DISMISSAL VECTORS & STATE CLEANUP (X, Cancel, Backdrop, Escape)
-    // ========================================================
-    console.log('1. Testing Modal Dismissal Vectors (Escape, Backdrop, Cancel, X button)...');
-    await page.click('#tab-drivers');
-    await page.waitForSelector('#add-driver');
-
-    // 1a. Open and close via Escape
-    await page.click('#add-driver');
-    await page.waitForSelector('#edit-modal:not([hidden])');
-    await page.keyboard.press('Escape');
-    await page.waitForSelector('#edit-modal', { state: 'hidden' });
-    console.log(' - Dismissed via Escape key.');
-
-    // 1b. Open and close via Backdrop click
-    await page.click('#add-driver');
-    await page.waitForSelector('#edit-modal:not([hidden])');
-    // Click on modal backdrop element
-    await page.click('#edit-modal .modal-backdrop', { position: { x: 10, y: 10 } });
-    await page.waitForSelector('#edit-modal', { state: 'hidden' });
-    console.log(' - Dismissed via Backdrop click.');
-
-    // 1c. Open and close via 'X' button
-    await page.click('#add-driver');
-    await page.waitForSelector('#edit-modal:not([hidden])');
-    await page.click('#edit-modal-close');
-    await page.waitForSelector('#edit-modal', { state: 'hidden' });
-    console.log(' - Dismissed via X button.');
-
-    // 1d. Open, trigger an error, close via Cancel, reopen and verify error is CLEARED (no state leakage)
-    await page.click('#add-driver');
-    await page.waitForSelector('#edit-modal:not([hidden])');
-    await page.fill('#edit-modal-form input[data-field="name"]', ''); // Empty name triggers required error
-    await page.click('#edit-modal-save');
-    await page.waitForTimeout(100);
-    const errorShown = await page.$('.field-error-message:not([hidden])');
-    assert.ok(errorShown, 'Validation error should be displayed');
-
-    // Cancel modal
-    await page.click('#edit-modal-cancel');
-    await page.waitForSelector('#edit-modal', { state: 'hidden' });
-
-    // Reopen modal: verify error div is HIDDEN and field is clean
-    await page.click('#add-driver');
-    await page.waitForSelector('#edit-modal:not([hidden])');
-    const fieldErrorHidden = await page.$eval('.field-error-message', el => el.hidden);
-    assert.equal(fieldErrorHidden, true, 'Reopened modal must not leak previous error state');
-    await page.click('#edit-modal-cancel');
-    await page.waitForSelector('#edit-modal', { state: 'hidden' });
-    console.log(' - Verified state reset: errors do not leak between modal openings.');
-
-    // ========================================================
-    // 2. EDIT MODAL ACROSS ALL 4 ENTITY TYPES
-    // ========================================================
-    console.log('2. Testing Edit Modal on Driver, Distributor, Route, Address...');
-
-    // 2a. Edit Driver
-    console.log(' - Testing Edit Driver...');
-    await page.selectOption('#drivers-body tr:first-child select.row-action-select', 'edit');
-    await page.waitForSelector('#edit-modal:not([hidden])');
-    const driverPhoneInput = await page.$('#edit-modal-form input[data-field="phone"]');
-    assert.ok(driverPhoneInput, 'Phone input should exist on driver edit modal');
-    await driverPhoneInput.fill('88887777');
-    await page.click('#edit-modal-save');
-    await page.waitForSelector('#edit-modal', { state: 'hidden' });
-    await page.waitForSelector('#drivers-body td:has-text("88887777")');
-    console.log('   ✓ Driver updated successfully in table.');
-
-    // 2b. Edit Distributor (change assigned driver)
-    console.log(' - Testing Edit Distributor...');
-    await page.click('#tab-distributors');
-    await page.waitForSelector('#distributors-body tr');
-    await page.selectOption('#distributors-body tr:first-child select.row-action-select', 'edit');
-    await page.waitForSelector('#edit-modal:not([hidden])');
-    // Select different driver in dropdown
-    await page.selectOption('#edit-modal-form select[data-field="driverName"]', 'Inaktiv Kjører');
-    await page.click('#edit-modal-save');
-    await page.waitForSelector('#edit-modal', { state: 'hidden' });
-    await page.waitForSelector('#distributors-body td:has-text("Inaktiv Kjører")');
-    console.log('   ✓ Distributor driver updated successfully in table.');
-
-    // 2c. Edit Route with dynamic dropdown toggle
-    console.log(' - Testing Edit Route dynamic dropdown toggling...');
-    await page.click('#tab-routes');
-    await page.waitForSelector('#routes-body tr');
-    await page.selectOption('#routes-body tr:first-child select.row-action-select', 'edit');
-    await page.waitForSelector('#edit-modal:not([hidden])');
-
-    const reqDistCheckbox = await page.$('#edit-modal-form input[data-field="requiresDistributor"]');
-    assert.ok(reqDistCheckbox, 'requiresDistributor checkbox exists');
-
-    // When requiresDistributor is checked, distributor label is visible, driver label is hidden
-    const distControl = await page.$('#edit-modal-form select[data-field="distributor"]');
-    const driverControl = await page.$('#edit-modal-form select[data-field="driver"]');
-    assert.equal(await distControl.isVisible(), true, 'Distributor dropdown visible when checked');
-    assert.equal(await driverControl.isVisible(), false, 'Driver dropdown hidden when checked');
-
-    // Uncheck requiresDistributor
-    await reqDistCheckbox.uncheck();
-    assert.equal(await distControl.isVisible(), false, 'Distributor dropdown hidden when unchecked');
-    assert.equal(await driverControl.isVisible(), true, 'Driver dropdown visible when unchecked');
-
-    // Recheck and update note
-    await reqDistCheckbox.check();
-    await page.fill('#edit-modal-form input[data-field="notes"]', 'MODAL TEST NOTAT');
-    await page.click('#edit-modal-save');
-    await page.waitForSelector('#edit-modal', { state: 'hidden' });
-    await page.waitForSelector('#routes-body td:has-text("MODAL TEST NOTAT")');
-    console.log('   ✓ Route updated successfully with verified dynamic field toggling.');
-
-    // 2d. Edit Address
-    console.log(' - Testing Edit Address...');
-    await page.click('#tab-addresses');
-    await page.waitForSelector('#addresses-body tr');
-    await page.selectOption('#addresses-body tr:first-child select.row-action-select', 'edit');
-    await page.waitForSelector('#edit-modal:not([hidden])');
-    await page.fill('#edit-modal-form input[data-field="numberOfHouseholds"]', '7');
-    await page.fill('#edit-modal-form input[data-field="note"]', 'Dørtelefon 701');
-    await page.click('#edit-modal-save');
-    await page.waitForSelector('#edit-modal', { state: 'hidden' });
-    await page.waitForSelector('#addresses-body td:has-text("Dørtelefon 701")');
-    console.log('   ✓ Address updated successfully in table.');
-
-    // ========================================================
-    // 3. DELETE MODAL & TRANSFER TARGET DROPDOWN
-    // ========================================================
-    console.log('3. Testing Delete Modal with transfer dropdown...');
-    await page.click('#tab-routes');
-    await page.waitForSelector('#routes-body tr');
-
-    // Find route B 1 action select and choose delete
-    const routeB1Select = await page.evaluateHandle(() => {
-      const rows = Array.from(document.querySelectorAll('#routes-body tr'));
-      const row = rows.find(r => r.innerText.includes('B 1'));
-      return row ? row.querySelector('select.row-action-select') : null;
+    const errors = [];
+    page.on('pageerror', (err) => {
+      if (!err.message.includes('_leaflet_pos')) errors.push(err.message);
     });
-    assert.ok(routeB1Select, 'Route B 1 action select must exist');
-    await routeB1Select.selectOption('delete');
-
-    await page.waitForSelector('#delete-modal:not([hidden])');
-    const transferWrap = await page.$('#delete-modal-transfer-wrap');
-    assert.equal(await transferWrap.isVisible(), true, 'Transfer wrap must be visible for routes delete');
-
-    // Transfer dropdown should list remaining routes
-    const transferOptions = await page.$$eval('#delete-modal-transfer option', opts => opts.map(o => o.textContent.trim()));
-    console.log(' - Delete transfer options available:', transferOptions.filter(Boolean));
-    assert.equal(transferOptions.includes('A 1'), true, 'Should include A 1 in transfer options');
-    assert.equal(transferOptions.includes('B 1'), false, 'Should NOT include the route being deleted');
-
-    // Test Cancel button on delete modal
-    await page.click('#delete-modal-cancel');
-    await page.waitForSelector('#delete-modal', { state: 'hidden' });
-    console.log(' - Delete modal canceled: record preserved.');
-
-    // ========================================================
-    // 4. BATCH STATUS MODAL
-    // ========================================================
-    console.log('4. Testing Batch Status Modal...');
-    // Select first two route checkboxes
-    const routeCheckboxes = await page.$$('#routes-body tr input.row-select-checkbox');
-    assert.equal(routeCheckboxes.length >= 2, true);
-    await routeCheckboxes[0].check();
-    await routeCheckboxes[1].check();
-    await page.waitForTimeout(100);
-
-    const batchStatusBtn = await page.$('#batch-status-routes');
-    await batchStatusBtn.click();
-    await page.waitForSelector('#batch-status-modal:not([hidden])');
-
-    // Select "inactive" status
-    await page.selectOption('#batch-status-select', 'inactive');
-    await page.click('#batch-status-apply');
-    await page.waitForSelector('#batch-status-modal', { state: 'hidden' });
-    console.log(' - Batch status applied successfully.');
-
-    // Verify selection chip is cleared
-    const chipTextAfter = await page.innerText('#selected-chip-routes');
-    assert.equal(chipTextAfter.includes('Selected: 0') || chipTextAfter.trim() === '', true);
-    console.log(' - Batch selection cleared after apply.');
-
-    // ========================================================
-    // 5. BATCH ROUTE MODAL (Addresses)
-    // ========================================================
-    console.log('5. Testing Batch Route Modal on Addresses...');
-    await page.click('#tab-addresses');
-    await page.waitForSelector('#addresses-body tr');
-
-    await page.locator('#addresses-body tr:nth-child(1) input.row-select-checkbox').check();
-    await page.locator('#addresses-body tr:nth-child(2) input.row-select-checkbox').check();
-    await page.waitForTimeout(100);
-
-    const batchRouteBtn = await page.$('#batch-route-addresses');
-    await batchRouteBtn.click();
-    await page.waitForSelector('#batch-route-modal:not([hidden])');
-
-    // Select route A 2
-    await page.selectOption('#batch-route-select', 'A 2');
-    await page.click('#batch-route-apply');
-    await page.waitForSelector('#batch-route-modal', { state: 'hidden' });
-    console.log(' - Batch route reassignment applied to A 2.');
-
-    // ========================================================
-    // 6. MERGE ROUTES MODAL
-    // ========================================================
-    console.log('6. Testing Merge Routes Modal...');
-    await page.click('#tab-routes');
-    await page.waitForSelector('#routes-body tr');
-
-    // Select 2 routes
-    await page.locator('#routes-body tr:nth-child(1) input.row-select-checkbox').check();
-    await page.locator('#routes-body tr:nth-child(2) input.row-select-checkbox').check();
-    await page.waitForTimeout(100);
-
-    const mergeBtn = await page.$('#merge-routes-btn');
-    assert.equal(await mergeBtn.isDisabled(), false, 'Merge routes button should be enabled with 2+ routes');
-    await mergeBtn.click();
-    await page.waitForSelector('#merge-routes-modal:not([hidden])');
-
-    // Enter merged route ID
-    const mergedRouteName = 'M 100';
-    await page.fill('#merge-routes-fields input[data-field="routeId"]', mergedRouteName);
-    await page.click('#merge-routes-apply');
-    await page.waitForSelector('#merge-routes-modal', { state: 'hidden' });
-
-    // Verify merged route in table
-    await page.waitForSelector('#routes-body td:has-text("M 100")');
-    console.log(' - Successfully merged routes into M 100.');
-
-    // ========================================================
-    // 7. CLOSE GUARD MODAL
-    // ========================================================
-    console.log('7. Testing Close Guard Modal for unsaved changes...');
-    // Open close guard modal directly to test user interaction choices
-    await page.evaluate(() => {
-      window.openCloseGuardModal ? window.openCloseGuardModal() : document.getElementById('close-guard-modal').removeAttribute('hidden');
+    page.on('console', (msg) => {
+      if (
+        msg.type() === 'error' &&
+        !msg.text().includes('404') &&
+        !msg.text().includes('_leaflet_pos') &&
+        !msg.text().includes('ERR_NAME_NOT_RESOLVED')
+      ) {
+        errors.push(msg.text());
+      }
     });
-    await page.waitForSelector('#close-guard-modal:not([hidden])');
 
-    // Test "Continue work" dismisses modal
-    await page.click('#close-guard-continue');
-    await page.waitForSelector('#close-guard-modal', { state: 'hidden' });
-    console.log(' - Close guard modal dismissed via "Continue work".');
+    try {
+      await setupNetworkMocks(page);
+      await page.goto(server.url, { waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('#tabs-nav');
 
-    if (errors.length > 0) {
-      throw new Error(`Browser console/page errors detected: ${JSON.stringify(errors)}`);
+      // 1. Dismissal vectors (Escape, Backdrop, X button, Cancel + no state leak)
+      console.log('1. Testing Modal Dismissal Vectors (Escape, Backdrop, X, Cancel + Anti-State Leakage)...');
+      await page.click('#tab-drivers');
+      await page.waitForSelector('#add-driver');
+
+      await page.click('#add-driver');
+      await page.waitForSelector('#edit-modal:not([hidden])');
+      await page.keyboard.press('Escape');
+      await page.waitForSelector('#edit-modal', { state: 'hidden' });
+
+      await page.click('#add-driver');
+      await page.waitForSelector('#edit-modal:not([hidden])');
+      await page.click('#edit-modal .modal-backdrop', { position: { x: 10, y: 10 } });
+      await page.waitForSelector('#edit-modal', { state: 'hidden' });
+
+      await page.click('#add-driver');
+      await page.waitForSelector('#edit-modal:not([hidden])');
+      await page.click('#edit-modal-close');
+      await page.waitForSelector('#edit-modal', { state: 'hidden' });
+
+      // Trigger validation error -> Cancel -> Reopen -> Error must be cleared
+      await page.click('#add-driver');
+      await page.waitForSelector('#edit-modal:not([hidden])');
+      await page.fill('#edit-modal-form input[data-field="name"]', '');
+      await page.click('#edit-modal-save');
+      await page.waitForTimeout(100);
+      assert.ok(await page.$('.field-error-message:not([hidden])'), 'Validation error must appear');
+
+      await page.click('#edit-modal-cancel');
+      await page.waitForSelector('#edit-modal', { state: 'hidden' });
+
+      await page.click('#add-driver');
+      await page.waitForSelector('#edit-modal:not([hidden])');
+      assert.equal(
+        await page.$eval('.field-error-message', (el) => el.hidden),
+        true,
+        'Reopened modal must not leak previous validation errors'
+      );
+      await page.click('#edit-modal-cancel');
+      await page.waitForSelector('#edit-modal', { state: 'hidden' });
+      console.log('   ✓ Escape, Backdrop, X, Cancel & anti-state leakage verified.');
+
+      // 2. Delete Modal transfer options + Cancel preserves record
+      console.log('2. Testing Delete Modal transfer options & Cancel preservation...');
+      await page.click('#tab-routes');
+      await page.waitForSelector('#routes-body tr');
+      await page.locator('#routes-body tr', { hasText: 'B 1' }).first().locator('select.row-action-select').selectOption('delete');
+      await page.waitForSelector('#delete-modal:not([hidden])');
+      assert.equal(await page.locator('#delete-modal-transfer-wrap').isVisible(), true);
+
+      const transferOptions = await page.$$eval('#delete-modal-transfer option', (opts) =>
+        opts.map((o) => o.textContent.trim())
+      );
+      assert.equal(transferOptions.includes('A 1'), true, 'Transfer list must include remaining routes');
+      assert.equal(transferOptions.includes('B 1'), false, 'Transfer list must exclude route being deleted');
+
+      await page.click('#delete-modal-cancel');
+      await page.waitForSelector('#delete-modal', { state: 'hidden' });
+      assert.equal(await page.locator('#routes-body tr', { hasText: 'B 1' }).count(), 1, 'Canceled delete must preserve B 1');
+      console.log('   ✓ Delete modal transfer list & cancel preservation verified.');
+
+      // 3. Close Guard modal
+      console.log('3. Testing Close Guard Modal...');
+      await page.evaluate(() => {
+        document.getElementById('close-guard-modal').removeAttribute('hidden');
+      });
+      await page.waitForSelector('#close-guard-modal:not([hidden])');
+      await page.click('#close-guard-continue');
+      await page.waitForSelector('#close-guard-modal', { state: 'hidden' });
+      console.log('   ✓ Close guard modal dismissed via "Continue work".');
+
+      if (errors.length > 0) {
+        throw new Error(`Part A console/page errors: ${JSON.stringify(errors)}`);
+      }
+    } finally {
+      await context.close();
+      await server.close();
     }
 
-    console.log('🎉 ALL MODALS, DISMISSAL VECTORS & VALIDATIONS PASSED CLEANLY!\n');
+    // =========================================================================
+    // PART B: FULL 9-STEP PERSISTENCE ROUND-TRIP ON MODAL CRUD WORKFLOWS
+    // =========================================================================
+    console.log('\n--- Part B: Modal CRUD Operations (Full 9-Step Save & Reload Round-Trip) ---');
+
+    // B1. Edit Route Modal — Dynamic Dropdown Toggling + Note Update
+    await runCrudRoundtripCase(browser, {
+      name: 'Modal Deep Dive — Edit Route dynamic dropdown toggling & note persistence',
+      async makeChange({ page, triggerRowAction }) {
+        await triggerRowAction('routes', 'A 1', 'edit');
+        await page.waitForSelector('#edit-modal:not([hidden])');
+
+        const reqDistCheckbox = page.locator('#edit-modal-form input[data-field="requiresDistributor"]');
+        const distControl = page.locator('#edit-modal-form select[data-field="distributor"]');
+        const driverControl = page.locator('#edit-modal-form select[data-field="driver"]');
+
+        // Checked initially -> Distributor visible, Driver hidden
+        assert.equal(await distControl.isVisible(), true, 'Distributor dropdown visible when requiresDistributor checked');
+        assert.equal(await driverControl.isVisible(), false, 'Driver dropdown hidden when requiresDistributor checked');
+
+        // Uncheck -> Distributor hidden, Driver visible
+        await reqDistCheckbox.uncheck();
+        assert.equal(await distControl.isVisible(), false, 'Distributor dropdown hidden when unchecked');
+        assert.equal(await driverControl.isVisible(), true, 'Driver dropdown visible when unchecked');
+
+        // Recheck -> restore distributor visibility & update note
+        await reqDistCheckbox.check();
+        assert.equal(await distControl.isVisible(), true);
+        assert.equal(await driverControl.isVisible(), false);
+
+        await page.fill('#edit-modal-form input[data-field="notes"]', 'MODAL TEST NOTAT');
+        await page.click('#edit-modal-save');
+        await page.waitForSelector('#edit-modal', { state: 'hidden' });
+      },
+      async checkChangeUi({ findTableRow }) {
+        const row = await findTableRow('routes', 'A 1');
+        assert.ok(row && row.text.includes('MODAL TEST NOTAT'), 'Updated route note must render');
+        assert.equal(row.text.includes('Berit Bærer'), true);
+      },
+      async checkRelatedUi({ findTableRow, readDashboard }) {
+        assert.ok((await findTableRow('distributors', 'Berit Bærer')).cells[2].includes('A 1'));
+        assert.equal((await readDashboard()).papersToOrder, 25);
+      },
+      checkChangedData(data) {
+        const rt = data.routes.find((r) => r.routeId === 'A 1');
+        assert.equal(rt.notes, 'MODAL TEST NOTAT');
+        assert.equal(rt.requiresDistributor, true);
+        assert.equal(rt.distributor, 'Berit Bærer');
+      },
+      checkRelatedData(data) {
+        assert.deepEqual(data.distributors.find((d) => d.name === 'Berit Bærer').routes, ['A 1']);
+      },
+      checkSavedFile(saved) {
+        assert.equal(saved.routes.find((r) => r.routeId === 'A 1').notes, 'MODAL TEST NOTAT');
+      }
+    });
+
+    // B2. Batch Status Modal — Selection chip clears + inactive cascade persists
+    await runCrudRoundtripCase(browser, {
+      name: 'Modal Deep Dive — Batch Status modal clears selection chip & persists inactive status',
+      async makeChange({ page, checkRowCheckbox }) {
+        await checkRowCheckbox('routes', 'A 1');
+        await checkRowCheckbox('routes', 'B 1');
+        const chipBefore = await page.innerText('#selected-chip-routes');
+        assert.equal(chipBefore.includes('2'), true, 'Selection chip must show 2 selected routes');
+
+        await page.click('#batch-status-routes');
+        await page.waitForSelector('#batch-status-modal:not([hidden])');
+        await page.selectOption('#batch-status-select', 'inactive');
+        await page.click('#batch-status-apply');
+        await page.waitForSelector('#batch-status-modal', { state: 'hidden' });
+
+        const chipAfter = await page.innerText('#selected-chip-routes');
+        assert.equal(chipAfter.includes('0') || chipAfter.trim() === '', true, 'Batch selection chip must clear after apply');
+      },
+      async checkChangeUi({ findTableRow }) {
+        assert.equal((await findTableRow('routes', 'A 1')).cells[7], '0');
+        assert.equal((await findTableRow('routes', 'B 1')).cells[7], '0');
+      },
+      async checkRelatedUi({ readDashboard }) {
+        // Both A 1 (Berit Bærer deactivated too) and B 1 are inactive; only A 2 (3 hh) + Knut extra (5) = 8 papers
+        const dash = await readDashboard();
+        assert.equal(dash.routesActive, 1);
+        assert.equal(dash.routesInactive, 3);
+        assert.equal(dash.householdsIncluded, 3); // Bakkestien 2 on A 2 only
+        assert.equal(dash.extraPapersTotal, 5);   // Knut Sjåfør's 5 extra only (Berit became inactive with A 1)
+        assert.equal(dash.papersToOrder, 8);
+      },
+      checkChangedData(data) {
+        assert.equal(data.routes.find((r) => r.routeId === 'A 1').status, 'inactive');
+        assert.equal(data.routes.find((r) => r.routeId === 'B 1').status, 'inactive');
+      },
+      checkRelatedData(data) {
+        // Batch status on routes also cascades to owning distributor Berit Bærer
+        assert.equal(data.distributors.find((d) => d.name === 'Berit Bærer').status, 'inactive');
+        assert.equal(data.routes.find((r) => r.routeId === 'A 2').status, 'active');
+      },
+      checkSavedFile(saved) {
+        assert.equal(saved.routes.find((r) => r.routeId === 'A 1').status, 'inactive');
+        assert.equal(saved.routes.find((r) => r.routeId === 'B 1').status, 'inactive');
+        assert.equal(saved.distributors.find((d) => d.name === 'Berit Bærer').status, 'inactive');
+      }
+    });
+
+    // B3. Merge Routes Modal — Merge A 1 & A 2 into M 100
+    await runCrudRoundtripCase(browser, {
+      name: 'Modal Deep Dive — Merge Routes modal creates M 100 & persists consolidation',
+      async makeChange({ page, checkRowCheckbox }) {
+        await checkRowCheckbox('routes', 'A 1');
+        await checkRowCheckbox('routes', 'A 2');
+        assert.equal(await page.locator('#merge-routes-btn').isDisabled(), false);
+
+        await page.click('#merge-routes-btn');
+        await page.waitForSelector('#merge-routes-modal:not([hidden])');
+        await page.fill('#merge-routes-fields input[data-field="routeId"]', 'M 100');
+        await page.selectOption('#merge-routes-fields select[data-field="distributor"]', 'Berit Bærer');
+        await page.click('#merge-routes-apply');
+        await page.waitForSelector('#merge-routes-modal', { state: 'hidden' });
+      },
+      async checkChangeUi({ findTableRow }) {
+        const merged = await findTableRow('routes', 'M 100');
+        assert.ok(merged, 'Merged route M 100 must appear');
+        assert.equal(merged.cells[5], '3');
+        assert.equal(merged.cells[7], '7');
+      },
+      async checkRelatedUi({ findTableRow, readDashboard }) {
+        assert.equal((await findTableRow('distributors', 'Berit Bærer')).cells[2], 'M 100');
+        assert.equal((await findTableRow('addresses', 'Bakkestien 2')).cells[2].includes('M 100'), true);
+        const dash = await readDashboard();
+        assert.equal(dash.routesActive, 2);
+        assert.equal(dash.papersToOrder, 24);
+      },
+      checkChangedData(data) {
+        assert.ok(data.routes.find((r) => r.routeId === 'M 100'));
+        assert.equal(data.routes.some((r) => r.routeId === 'A 1' || r.routeId === 'A 2'), false);
+      },
+      checkRelatedData(data) {
+        assert.deepEqual(data.distributors.find((d) => d.name === 'Berit Bærer').routes, ['M 100']);
+        assert.deepEqual(data.distributors.find((d) => d.name === 'Uten Sjåfør Bærer').routes, []);
+        assert.equal(data.addresses.find((a) => a.address === 'Bakkestien 2').route, 'M 100');
+      },
+      checkSavedFile(saved) {
+        assert.ok(saved.routes.find((r) => r.routeId === 'M 100'));
+        assert.equal(saved.addresses.find((a) => a.address === 'Testveien 1').route, 'M 100');
+      }
+    });
+
+    console.log('\n🎉 ALL MODALS DEEP DIVE & 9-STEP CRUD ROUND-TRIP TESTS PASSED!\n');
   } finally {
     await browser.close();
-    await server.close();
   }
-})().catch(err => {
+})().catch((err) => {
   console.error('❌ Test failed:', err);
   process.exit(1);
 });

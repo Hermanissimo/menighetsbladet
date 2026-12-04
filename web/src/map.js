@@ -655,7 +655,8 @@ export async function handleMapClick(lat, lon) {
     const addressesToAdd = (sokData.adresser && sokData.adresser.length > 0) ? sokData.adresser : [firstAdr];
 
     addressesToAdd.forEach(adr => {
-      const addressString = adr.adressetekstutenadressetilleggsnavn || adr.adressetekst;
+      const addressString = adr.adressetekstutenadressetilleggsnavn || adr.adressetekst || "";
+      if (!addressString) return;
       const postnr = adr.postnummer;
       let households = 1;
       if (adr.bruksenhetsnummer && adr.bruksenhetsnummer.length > 0) {

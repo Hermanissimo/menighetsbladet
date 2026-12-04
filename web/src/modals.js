@@ -588,6 +588,11 @@ export function initEditModal() {
           });
         }
         
+        if (row.requiresDistributor === false) {
+          row.distributor = "";
+        } else {
+          row.driver = "";
+        }
         var assignedDistributor = (row.requiresDistributor !== false) ? (row.distributor || "") : "";
         currentData.distributors.forEach(function (dist) {
           var routes = getDistributorRoutes(dist);
@@ -1114,23 +1119,11 @@ export function executeDelete() {
         var updatedRoutes = [];
         routes.forEach(function (routeId) {
           var normId = normalizeRouteIdentifier(routeId);
-          if (deletedRouteIdMap[normId]) {
-            if (targetRouteIdJson && updatedRoutes.indexOf(normalizeRouteIdentifier(targetRouteIdJson)) === -1) {
-              updatedRoutes.push(normalizeRouteIdentifier(targetRouteIdJson));
-            }
-          } else {
-            if (updatedRoutes.indexOf(normId) === -1) {
-              updatedRoutes.push(routeId);
-            }
+          if (!deletedRouteIdMap[normId] && updatedRoutes.indexOf(normId) === -1) {
+            updatedRoutes.push(routeId);
           }
         });
-        if (updatedRoutes.length) {
-          dist.routes = updatedRoutes;
-        } else if (targetRouteIdJson) {
-          dist.routes = [normalizeRouteIdentifier(targetRouteIdJson)];
-        } else {
-          dist.routes = [];
-        }
+        dist.routes = updatedRoutes;
         delete dist.route;
       });
       currentData.addresses.forEach(function (addr) {
@@ -1651,8 +1644,8 @@ function executeMergeRoutes() {
       });
       d.routes = newRoutes;
       
-      if (reqDist && d.name === dist && d.routes.map(function(r){return normalizeRouteIdentifier(r);}).indexOf(normalizeRouteIdentifier(newId)) === -1) {
-        d.routes.push(newId);
+      if (reqDist && d.name === dist && d.routes.map(function(r){return normalizeRouteIdentifier(r);}).indexOf(normalizeRouteIdentifier(newRoute.routeId)) === -1) {
+        d.routes.push(newRoute.routeId);
         d.routes.sort(function(a,b) { return a.localeCompare(b, undefined, {numeric: true}); });
       }
     });

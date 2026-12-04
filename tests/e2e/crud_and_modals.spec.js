@@ -1,145 +1,179 @@
 const { chromium } = require('playwright');
-const path = require('path');
 const assert = require('node:assert/strict');
-const { createTestServer } = require('../helpers/test_server.js');
-const { setupNetworkMocks } = require('../helpers/network_mocks.js');
+const { runCrudRoundtripCase } = require('../helpers/crud_roundtrip_harness.js');
 
 (async () => {
-  console.log('=== E2E: CRUD Modals, Validation, Warning Badges & Geonorge ===');
-  const fixturePath = path.resolve(__dirname, '..', 'fixtures', 'test_source.json');
-  const server = await createTestServer({ customDataPath: fixturePath });
-  console.log(`Test server running on ${server.url}`);
-
+  console.log('=== E2E UI: CRUD Modals, Validation, Warning Badges & Geonorge (9-Step Round-Trip) ===');
   const browser = await chromium.launch({ headless: true });
-  const context = await browser.newContext();
-  const page = await context.newPage();
-
-  const errors = [];
-  page.on('pageerror', err => errors.push(err.message));
-  page.on('console', msg => {
-    if (msg.type() === 'error' && !msg.text().includes('404')) {
-      errors.push(msg.text());
-    }
-  });
 
   try {
-    await setupNetworkMocks(page);
-    await page.goto(server.url, { waitUntil: 'domcontentloaded' });
-    await page.waitForSelector('#tabs-nav');
+    // =========================================================================
+    // 1. WARNING BADGES, ROUTE VALIDATION & CUSTOM ROUTE ADD (9-Step Round-Trip)
+    // =========================================================================
+    await runCrudRoundtripCase(browser, {
+      name: 'UI Modals — Warning badges, route empty/duplicate validation & custom route add',
+      async makeChange({ page, gotoTab }) {
+        // 1a. Verify baseline warning badge for active distributor without driver
+        await gotoTab('distributors');
+        await page.waitForSelector('#distributors-body tr');
+        const warningBadge = await page.$('#distributors-body tr.warning-row .warning-badge');
+        assert.ok(warningBadge, 'Warning badge should be visible on distributor without driver');
+        const distTotalsText = await page.innerText('#distributors-totals');
+        assert.equal(distTotalsText.includes('⚠️'), true, 'Totals bar should contain warning indicator');
 
-    // 1. Warning badge for active distributor without driver
-    console.log('1. Checking warning badge for active distributor without driver...');
-    await page.click('#tab-distributors');
-    await page.waitForSelector('#distributors-body tr');
+        await gotoTab('dashboard');
+        await page.waitForSelector('#dash-dist-no-driver-row:not([hidden])');
+        assert.equal(parseInt(await page.innerText('#dist-no-driver'), 10), 1);
 
-    const warningBadge = await page.$('#distributors-body tr.warning-row .warning-badge');
-    assert.ok(warningBadge, 'Warning badge should be visible on distributor without driver');
-    const badgeText = await warningBadge.innerText();
-    console.log(` - Found warning badge: "${badgeText}"`);
+        // 1b. Open Add Route modal and verify empty + duplicate validation errors
+        await gotoTab('routes');
+        await page.waitForSelector('#routes-body tr');
+        await page.click('#add-route');
+        await page.waitForSelector('#edit-modal:not([hidden])');
 
-    // Verify warning in Distributors totals bar
-    const distTotalsText = await page.innerText('#distributors-totals');
-    assert.equal(distTotalsText.includes('⚠️'), true, 'Totals bar should contain warning indicator');
-    console.log(` - Distributors totals text contains warning: "${distTotalsText}"`);
+        await page.fill('#edit-modal-form input[data-field="routeId"]', '   ');
+        await page.click('#edit-modal-save');
+        await page.waitForTimeout(100);
+        let errorText = await page.innerText('.field-error-message:not([hidden])');
+        assert.equal(errorText.length > 0, true, 'Empty routeId must show validation error');
 
-    // Verify dashboard warning row
-    await page.click('#tab-dashboard');
-    await page.waitForSelector('#dash-dist-no-driver-row:not([hidden])');
-    const warningCount = await page.innerText('#dist-no-driver');
-    console.log(` - Dashboard warning count: ${warningCount}`);
-    assert.equal(parseInt(warningCount, 10) >= 1, true);
+        await page.fill('#edit-modal-form input[data-field="routeId"]', 'A 1');
+        await page.click('#edit-modal-save');
+        await page.waitForTimeout(100);
+        errorText = await page.innerText('.field-error-message:not([hidden])');
+        assert.equal(errorText.length > 0, true, 'Duplicate routeId must show validation error');
 
-    // 2. Route Validation & Add Route Non-corruption
-    console.log('2. Testing Route validation & Add Route non-corruption...');
-    await page.click('#tab-routes');
-    await page.waitForSelector('#routes-body tr');
+        // 1c. Save valid unique custom route "SPECIAL RUTE 999"
+        await page.fill('#edit-modal-form input[data-field="routeId"]', 'SPECIAL RUTE 999');
+        await page.selectOption('#edit-modal-form select[data-field="status"]', 'active');
+        await page.fill('#edit-modal-form input[data-field="extraPapers"]', '2');
+        await page.click('#edit-modal-save');
+        await page.waitForSelector('#edit-modal', { state: 'hidden' });
+      },
+      async checkChangeUi({ findTableRow }) {
+        const customRow = await findTableRow('routes', 'SPECIAL RUTE 999');
+        assert.ok(customRow, 'Custom route SPECIAL RUTE 999 must render in routes table');
+        assert.equal(customRow.cells[7], '2'); // 0 hh + 2 extra
+      },
+      async checkRelatedUi({ findTableRow, readDashboard }) {
+        // Verify Route A 1 was NOT corrupted
+        const routeA1 = await findTableRow('routes', 'A 1');
+        assert.ok(routeA1, 'Route A 1 must remain present');
+        assert.equal(routeA1.cells[3].includes('Berit Bærer'), true, 'Route A 1 distributor must remain intact');
+        assert.equal(routeA1.cells[5], '2', 'Route A 1 address count must remain intact');
 
-    // Snapshot route A 1 before adding new route
-    const routeA1Before = await page.evaluate(() => {
-      const row = Array.from(document.querySelectorAll('#routes-body tr')).find(r => r.children[1] && r.children[1].innerText.includes('A 1'));
-      return row ? {
-        routeId: row.children[1].innerText.trim(),
-        distributor: row.children[3].innerText.trim(),
-        addresses: row.children[5].innerText.trim()
-      } : null;
+        // Warning badge remains accurate on Distributors
+        const utenRow = await findTableRow('distributors', 'Uten Sjåfør Bærer');
+        assert.ok(utenRow && utenRow.classes.includes('warning-row'));
+
+        // Dashboard reflects new unassigned active route + 2 extraPapers
+        const dash = await readDashboard();
+        assert.equal(dash.routesActive, 4);
+        assert.equal(dash.routesUnassigned, 1);
+        assert.equal(dash.distActiveNoDriver, 1);
+        assert.equal(dash.extraPapersTotal, 12); // 10 + 2
+        assert.equal(dash.papersToOrder, 27);    // 25 + 2
+      },
+      checkChangedData(data) {
+        const rt = data.routes.find((r) => r.routeId === 'SPECIAL RUTE 999');
+        assert.ok(rt, 'SPECIAL RUTE 999 must exist in routes data');
+        assert.equal(rt.status, 'active');
+        assert.equal(Number(rt.extraPapers), 2);
+        assert.equal(rt.paperCount, '2');
+      },
+      checkRelatedData(data) {
+        const rtA1 = data.routes.find((r) => r.routeId === 'A 1');
+        assert.equal(rtA1.distributor, 'Berit Bærer');
+        assert.equal(rtA1.includedAddresses, 2);
+        assert.equal(rtA1.paperCount, '5');
+      },
+      checkSavedFile(saved) {
+        const rt = saved.routes.find((r) => r.routeId === 'SPECIAL RUTE 999');
+        assert.ok(rt, 'SPECIAL RUTE 999 must be persisted to saved file');
+        assert.equal(Number(rt.extraPapers), 2);
+      }
     });
-    console.log(' - Baseline Route A 1 before add:', routeA1Before);
-    assert.ok(routeA1Before, 'Route A 1 must exist');
 
-    // Click Add Route
-    await page.click('#add-route');
-    await page.waitForSelector('#edit-modal:not([hidden])');
+    // =========================================================================
+    // 2. GEONORGE API AUTO-FILL & ADD ADDRESS (9-Step Round-Trip)
+    // =========================================================================
+    await runCrudRoundtripCase(browser, {
+      name: 'UI Modals — Geonorge API auto-fill households & create address on A 1',
+      async makeChange({ page, gotoTab }) {
+        await gotoTab('addresses');
+        await page.waitForSelector('#addresses-body tr');
+        await page.click('#add-address');
+        await page.waitForSelector('#edit-modal:not([hidden])');
 
-    // Empty routeId validation
-    await page.fill('#edit-modal-form input[data-field="routeId"]', '   ');
-    await page.click('#edit-modal-save');
-    await page.waitForTimeout(100);
-    let errorText = await page.innerText('.field-error-message:not([hidden])');
-    assert.equal(errorText.length > 0, true, 'Empty routeId must show validation error');
-    console.log(` - Empty route validation error: "${errorText}"`);
+        await page.fill('#edit-modal-form input[data-field="address"]', 'Geonorgeveien 42');
+        await page.selectOption('#edit-modal-form select[data-field="route"]', 'A 1');
+        await page.fill('#edit-modal-form input[data-field="postnr"]', '1150');
 
-    // Duplicate routeId validation
-    await page.fill('#edit-modal-form input[data-field="routeId"]', 'A 1');
-    await page.click('#edit-modal-save');
-    await page.waitForTimeout(100);
-    errorText = await page.innerText('.field-error-message:not([hidden])');
-    assert.equal(errorText.length > 0, true, 'Duplicate routeId must show validation error');
-    console.log(` - Duplicate route validation error: "${errorText}"`);
+        // Click Geonorge auto-fill button (mocked to return 3 bruksenhetsnummer -> 3 households)
+        const geonorgeBtn = await page.$('#edit-modal-form button.btn.secondary');
+        assert.ok(geonorgeBtn, 'Geonorge lookup button must exist');
+        await geonorgeBtn.click();
+        await page.waitForFunction(() => {
+          const inp = document.querySelector('#edit-modal-form input[data-field="numberOfHouseholds"]');
+          return inp && inp.value === '3';
+        });
 
-    // Add unique custom route
-    const customRoute = 'SPECIAL RUTE 999';
-    await page.fill('#edit-modal-form input[data-field="routeId"]', customRoute);
-    await page.click('#edit-modal-save');
-    await page.waitForSelector('#edit-modal', { state: 'hidden' });
-    console.log(` - Successfully saved custom route "${customRoute}"`);
+        await page.click('#edit-modal-save');
+        await page.waitForSelector('#edit-modal', { state: 'hidden' });
+      },
+      async checkChangeUi({ findTableRow }) {
+        const row = await findTableRow('addresses', 'Geonorgeveien 42');
+        assert.ok(row, 'Geonorge-created address must render in addresses table');
+        assert.equal(row.cells[2].includes('A 1'), true);
+        assert.equal(row.cells[3].includes('Berit Bærer'), true);
+        assert.equal(row.cells[4], '3'); // auto-filled by Geonorge
+        assert.equal(row.cells[5], '0');
+      },
+      async checkRelatedUi({ findTableRow, readDashboard }) {
+        // Route A 1 gains +1 address, +3 papers (5 -> 8)
+        const routeA1 = await findTableRow('routes', 'A 1');
+        assert.ok(routeA1);
+        assert.equal(routeA1.cells[5], '3');
+        assert.equal(routeA1.cells[7], '8');
 
-    // Verify Route A 1 was NOT corrupted
-    const routeA1After = await page.evaluate(() => {
-      const row = Array.from(document.querySelectorAll('#routes-body tr')).find(r => r.children[1] && r.children[1].innerText.includes('A 1'));
-      return row ? {
-        routeId: row.children[1].innerText.trim(),
-        distributor: row.children[3].innerText.trim(),
-        addresses: row.children[5].innerText.trim()
-      } : null;
+        // Berit Bærer gains +3 papers (7 -> 10)
+        assert.equal((await findTableRow('distributors', 'Berit Bærer')).cells[9], '10');
+        // Knut Sjåfør gains +3 papers (20 -> 23)
+        assert.equal((await findTableRow('drivers', 'Knut Sjåfør')).cells[8], '23');
+
+        // Dashboard
+        const dash = await readDashboard();
+        assert.equal(dash.addrTotal, 8);
+        assert.equal(dash.addrIncluded, 5);
+        assert.equal(dash.householdsIncluded, 18); // 15 + 3
+        assert.equal(dash.papersToOrder, 28);      // 25 + 3
+      },
+      checkChangedData(data) {
+        const addr = data.addresses.find((a) => a.address === 'Geonorgeveien 42');
+        assert.ok(addr);
+        assert.equal(addr.route, 'A 1');
+        assert.equal(addr.numberOfHouseholds, 3);
+        assert.equal(addr.distributor, 'Berit Bærer');
+        assert.equal(addr.driverName, 'Knut Sjåfør');
+      },
+      checkRelatedData(data) {
+        assert.equal(data.routes.find((r) => r.routeId === 'A 1').paperCount, '8');
+        assert.equal(data.distributors.find((d) => d.name === 'Berit Bærer').paperCount, '10');
+        assert.equal(data.drivers.find((d) => d.name === 'Knut Sjåfør').paperCount, '23');
+      },
+      checkSavedFile(saved) {
+        const addr = saved.addresses.find((a) => a.address === 'Geonorgeveien 42');
+        assert.ok(addr);
+        assert.equal(addr.numberOfHouseholds, 3);
+        assert.equal(addr.route, 'A 1');
+      }
     });
-    console.log(' - Route A 1 after add:', routeA1After);
-    assert.equal(routeA1After.addresses, routeA1Before.addresses);
-    assert.equal(routeA1After.distributor, routeA1Before.distributor);
 
-    // 3. Geonorge Address API Lookup
-    console.log('3. Testing Geonorge API address auto-fill in modal...');
-    await page.click('#tab-addresses');
-    await page.waitForSelector('#addresses-body tr');
-
-    await page.click('#add-address');
-    await page.waitForSelector('#edit-modal:not([hidden])');
-
-    await page.fill('#edit-modal-form input[data-field="address"]', 'Testveien 1');
-
-    // Click Geonorge update button
-    const geonorgeBtn = await page.$('#edit-modal-form button.btn.secondary');
-    assert.ok(geonorgeBtn, 'Geonorge lookup button exists');
-    await geonorgeBtn.click();
-    await page.waitForTimeout(200);
-
-    const hhVal = await page.inputValue('#edit-modal-form input[data-field="numberOfHouseholds"]');
-    console.log(` - Auto-filled households from Geonorge: households=${hhVal}`);
-    assert.equal(hhVal, '3');
-
-    // Cancel modal
-    await page.click('#edit-modal-cancel');
-    await page.waitForSelector('#edit-modal', { state: 'hidden' });
-
-    if (errors.length > 0) {
-      throw new Error(`Browser console/page errors detected: ${JSON.stringify(errors)}`);
-    }
-
-    console.log('🎉 CRUD Modals & Validation E2E tests passed successfully!\n');
+    console.log('\n🎉 CRUD Modals, Validation, Warning Badges & Geonorge UI tests passed!\n');
   } finally {
     await browser.close();
-    await server.close();
   }
-})().catch(err => {
+})().catch((err) => {
   console.error('❌ Test failed:', err);
   process.exit(1);
 });

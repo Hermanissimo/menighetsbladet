@@ -10,6 +10,8 @@
     "test:audit": "node tests/audits/audit_data_integrity.js && node tests/audits/audit_standalone_sync.js && node tests/audits/audit_translations.js",
     "test:unit": "node --test tests/unit/*.test.mjs",
     "test:integration": "node --test tests/integration/*.test.mjs && node tests/integration/standalone_server.test.js",
+    "test:crud": "node tests/e2e/crud_drivers_roundtrip.spec.js && node tests/e2e/crud_distributors_roundtrip.spec.js && node tests/e2e/crud_routes_roundtrip.spec.js && node tests/e2e/crud_addresses_roundtrip.spec.js",
+    "test:ui": "npm run test:e2e",
     "test:e2e": "node tests/run_all_e2e.js",
     "test": "npm run test:audit && npm run test:unit && npm run test:integration && npm run test:e2e"
   },

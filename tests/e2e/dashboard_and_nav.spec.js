@@ -47,10 +47,11 @@ const { setupNetworkMocks } = require('../helpers/network_mocks.js');
     await page.waitForSelector('#drivers-body tr');
 
     // Click on Knut Sjåfør's route count cell link
-    await page.locator('#drivers-body tr:first-child button[data-nav-tab="routes"]').click();
+    await page.locator('#drivers-body tr', { hasText: 'Knut Sjåfør' }).locator('button[data-nav-tab="routes"]').first().click();
 
     // Verify switched to Routes tab and filter applied
     await page.waitForSelector('#panel-routes:not([hidden])');
+    await page.waitForSelector('#routes-body tr');
     const routeRowsCount = await page.$$eval('#routes-body tr', rows => rows.length);
     console.log(` - Filtered routes rows count: ${routeRowsCount}`);
     assert.equal(routeRowsCount > 0, true);
@@ -61,6 +62,7 @@ const { setupNetworkMocks } = require('../helpers/network_mocks.js');
 
     // Verify switched to Addresses tab with route filter
     await page.waitForSelector('#panel-addresses:not([hidden])');
+    await page.waitForSelector('#addresses-body tr');
     const addrRowsCount = await page.$$eval('#addresses-body tr', rows => rows.length);
     console.log(` - Filtered address rows count: ${addrRowsCount}`);
     assert.equal(addrRowsCount > 0, true);

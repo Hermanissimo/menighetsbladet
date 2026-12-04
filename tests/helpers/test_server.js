@@ -29,6 +29,10 @@ function createTestServer(options = {}) {
         req.on('data', chunk => { body += chunk; });
         req.on('end', () => {
           try {
+            if (options.persistToCustomDataPath && customDataPath) {
+              JSON.parse(body); // validate valid JSON before writing
+              fs.writeFileSync(customDataPath, body, 'utf8');
+            }
             if (options.onSave) {
               options.onSave(body);
             }
@@ -45,7 +49,10 @@ function createTestServer(options = {}) {
       // 2. Custom test data override for /data/source.json
       if (customDataPath && (reqPath === '/data/source.json' || reqPath === '/standalonePS/data/source.json')) {
         if (fs.existsSync(customDataPath)) {
-          res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+          res.writeHead(200, {
+            'Content-Type': 'application/json; charset=utf-8',
+            'Cache-Control': 'no-store'
+          });
           fs.createReadStream(customDataPath).pipe(res);
           return;
         }

@@ -14,6 +14,8 @@ async function setupNetworkMocks(page, options = {}) {
       totaltAntallTreff: 1,
       adresser: [
         {
+          adressetekst: 'Testveien 1',
+          adressetekstutenadressetilleggsnavn: 'Testveien 1',
           adressenavn: 'Testveien',
           nummer: 1,
           bokstav: '',

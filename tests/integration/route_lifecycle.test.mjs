@@ -186,7 +186,8 @@ describe('Integration Test: Complete Route & Personnel Lifecycle', () => {
     // Phase 7: Inactivate Route -> Verify Complete Exclusion
     // -------------------------------------------------------------------------
     console.log('Phase 7: Inactivate route and verify metric exclusions...');
-    activeR100.status = 'inactive';
+    const routeToInactivate = currentData.routes.find(r => r.routeId === 'R 100');
+    routeToInactivate.status = 'inactive';
 
     recalculateRoutesFromCurrentData();
     recalculatePaperCounts();
