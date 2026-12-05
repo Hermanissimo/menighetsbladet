@@ -185,6 +185,12 @@
       routeReportHeading: "Route {route} report",
       routeReportMapHeading: "Route {route} map",
       routeReportIncludeMap: "Include route map",
+      routeReportFullAddressList: "Use full address list",
+      routeReportRangeWholeStreet: "(whole street)",
+      routeReportRangeOnlyOdd: "(only odd numbers)",
+      routeReportRangeOnlyEven: "(only even numbers)",
+      routeReportRangeBoth: "(both odd and even numbers)",
+      routeReportRangeAnd: "and",
       routeReportPartialDelivery: "Partial delivery",
       routeReportNoCoordinates: "No map coordinates available for this route.",
       routeReportPrintAll: "Route Reports (Print All)",
@@ -556,6 +562,12 @@
       routeReportHeading: "Rute {route} rapport",
       routeReportMapHeading: "Rute {route} kart",
       routeReportIncludeMap: "Inkluder kart",
+      routeReportFullAddressList: "Bruk full adresseliste",
+      routeReportRangeWholeStreet: "(hele gaten)",
+      routeReportRangeOnlyOdd: "(kun oddetall)",
+      routeReportRangeOnlyEven: "(kun partall)",
+      routeReportRangeBoth: "(b\xE5de oddetall og partall)",
+      routeReportRangeAnd: "og",
       routeReportPartialDelivery: "Delvis levering",
       routeReportNoCoordinates: "Ingen kartkoordinater tilgjengelig for denne ruten.",
       routeReportPrintAll: "Ruterapporter (Skriv ut alle)",
@@ -942,6 +954,12 @@
       routeReportHeading: "Rute {route} rapport",
       routeReportMapHeading: "Rute {route} kart",
       routeReportIncludeMap: "Inkluder kart",
+      routeReportFullAddressList: "Bruk full adresseliste",
+      routeReportRangeWholeStreet: "(heile gata)",
+      routeReportRangeOnlyOdd: "(berre oddetal)",
+      routeReportRangeOnlyEven: "(berre partal)",
+      routeReportRangeBoth: "(b\xE5de oddetal og partal)",
+      routeReportRangeAnd: "og",
       routeReportPartialDelivery: "Delvis levering",
       routeReportNoCoordinates: "Ingen kartkoordinatar tilgjengeleg for denne ruta.",
       routeReportPrintAll: "Ruterapportar (Skriv ut alle)",
@@ -1331,6 +1349,12 @@
       routeReportHeading: "Rutt {route} rapport",
       routeReportMapHeading: "Rutt {route} karta",
       routeReportIncludeMap: "Inkludera karta",
+      routeReportFullAddressList: "Anv\xE4nd fullst\xE4ndig adresslista",
+      routeReportRangeWholeStreet: "(hela gatan)",
+      routeReportRangeOnlyOdd: "(endast udda nummer)",
+      routeReportRangeOnlyEven: "(endast j\xE4mna nummer)",
+      routeReportRangeBoth: "(b\xE5de udda och j\xE4mna nummer)",
+      routeReportRangeAnd: "och",
       routeReportPartialDelivery: "Delvis leverans",
       routeReportNoCoordinates: "Inga kartkoordinater tillg\xE4ngliga f\xF6r denna rutt.",
       routeReportPrintAll: "Ruttrapporter (Skriv ut alla)",
@@ -1904,6 +1928,8 @@
   var routeReportModalContent = document.getElementById("route-report-modal-content");
   var routeReportIncludeMap = document.getElementById("route-report-include-map");
   var routeReportIncludeMapLabel = document.getElementById("route-report-include-map-label");
+  var routeReportFullAddressList = document.getElementById("route-report-full-address-list");
+  var routeReportFullAddressListLabel = document.getElementById("route-report-full-address-list-label");
 
   // web/src/calculations.js
   function normalizeRouteIdentifier(raw) {
@@ -6423,9 +6449,66 @@
       return String(a.num).localeCompare(String(b.num));
     });
   }
+  function formatStreetRangeSummary(sortedEven, sortedOdd, isWholeStreet) {
+    var evenNums = [];
+    var evenSeen = {};
+    (sortedEven || []).forEach(function(it) {
+      if (it.num && !evenSeen[it.num]) {
+        evenSeen[it.num] = true;
+        evenNums.push(it.num);
+      }
+    });
+    var oddNums = [];
+    var oddSeen = {};
+    (sortedOdd || []).forEach(function(it) {
+      if (it.num && !oddSeen[it.num]) {
+        oddSeen[it.num] = true;
+        oddNums.push(it.num);
+      }
+    });
+    var hasEven = (sortedEven || []).length > 0;
+    var hasOdd = (sortedOdd || []).length > 0;
+    if (!hasEven && !hasOdd) {
+      return "";
+    }
+    var parts = [];
+    if (evenNums.length > 0) {
+      parts.push(formatRange(evenNums));
+    }
+    if (oddNums.length > 0) {
+      parts.push(formatRange(oddNums));
+    }
+    var andWord = t("routeReportRangeAnd") || "and";
+    var rangeText = parts.join(" " + andWord + " ");
+    var note = "";
+    if (isWholeStreet) {
+      note = t("routeReportRangeWholeStreet") || "(whole street)";
+    } else if (hasEven && hasOdd) {
+      note = t("routeReportRangeBoth") || "(both odd and even numbers)";
+    } else if (hasOdd) {
+      note = t("routeReportRangeOnlyOdd") || "(only odd numbers)";
+    } else if (hasEven) {
+      note = t("routeReportRangeOnlyEven") || "(only even numbers)";
+    }
+    if (rangeText && note) {
+      return rangeText + " " + note;
+    }
+    return rangeText || note;
+  }
   function renderRouteReportsHtml(routes, options) {
     var includeMap = options && options.includeMap !== void 0 ? options.includeMap : true;
+    var useFullAddressList = options && options.useFullAddressList !== void 0 ? options.useFullAddressList : false;
     var html = "";
+    var streetRouteSetMap = {};
+    (currentData.addresses || []).forEach(function(addr) {
+      var parsed = parseAddressParts(addr.address);
+      var street = parsed.street || "Uspesifisert gate";
+      if (!streetRouteSetMap[street]) {
+        streetRouteSetMap[street] = {};
+      }
+      var rId = normalizeRouteIdentifier(addr.route || "");
+      streetRouteSetMap[street][rId] = true;
+    });
     var distByName = {};
     (currentData.distributors || []).forEach(function(d) {
       if (d.name) {
@@ -6546,17 +6629,27 @@
         var sortedExcluded = sortAddressItems(grp.excluded);
         html += '<div class="route-street-block">';
         html += '  <h3 class="route-street-title">' + escapeHtml(street) + "</h3>";
-        if (sortedEven.length > 0) {
-          var evenStr = sortedEven.map(function(it) {
-            return it.inc > 1 ? it.num + " (" + it.inc + ")" : it.num;
-          }).join(", ");
-          html += '  <div class="route-street-row"><span class="route-num-label"><strong>' + escapeHtml(t("routeReportEven") || "Partall") + ":</strong></span> " + escapeHtml(evenStr) + "</div>";
-        }
-        if (sortedOdd.length > 0) {
-          var oddStr = sortedOdd.map(function(it) {
-            return it.inc > 1 ? it.num + " (" + it.inc + ")" : it.num;
-          }).join(", ");
-          html += '  <div class="route-street-row"><span class="route-num-label"><strong>' + escapeHtml(t("routeReportOdd") || "Oddetall") + ":</strong></span> " + escapeHtml(oddStr) + "</div>";
+        if (useFullAddressList) {
+          if (sortedEven.length > 0) {
+            var evenStr = sortedEven.map(function(it) {
+              return it.inc > 1 ? it.num + " (" + it.inc + ")" : it.num;
+            }).join(", ");
+            html += '  <div class="route-street-row"><span class="route-num-label"><strong>' + escapeHtml(t("routeReportEven") || "Partall") + ":</strong></span> " + escapeHtml(evenStr) + "</div>";
+          }
+          if (sortedOdd.length > 0) {
+            var oddStr = sortedOdd.map(function(it) {
+              return it.inc > 1 ? it.num + " (" + it.inc + ")" : it.num;
+            }).join(", ");
+            html += '  <div class="route-street-row"><span class="route-num-label"><strong>' + escapeHtml(t("routeReportOdd") || "Oddetall") + ":</strong></span> " + escapeHtml(oddStr) + "</div>";
+          }
+        } else if (sortedEven.length > 0 || sortedOdd.length > 0) {
+          var streetRoutes = streetRouteSetMap[street] || {};
+          var streetRouteKeys = Object.keys(streetRoutes);
+          var isWholeStreet = streetRouteKeys.length === 1 && streetRouteKeys[0] === routeId;
+          var summaryStr = formatStreetRangeSummary(sortedEven, sortedOdd, isWholeStreet);
+          if (summaryStr) {
+            html += '  <div class="route-street-row route-street-range-row">' + escapeHtml(summaryStr) + "</div>";
+          }
         }
         if (sortedExcluded.length > 0) {
           html += '  <div class="route-street-excluded-list">';
@@ -6588,7 +6681,7 @@
       html += "  </table>";
       html += "</div>";
       html += "</div>";
-      if (includeMap) {
+      if (includeMap && routeAddresses.length > 0) {
         var safeRouteId = "r" + rIdx + "-" + routeId.replace(/[^a-zA-Z0-9_-]/g, "_");
         var mapTitle = escapeHtml(t("routeReportMapHeading", { route: routeId }) || "Rute " + routeId + " kart");
         html += '<div class="print-page route-report-page route-report-map-page">';
@@ -6977,6 +7070,7 @@
     setText("route-report-modal-title", t("routeReportModalTitle"));
     setText("route-report-modal-print", t("reportModalPrint"));
     setText("route-report-include-map-label", t("routeReportIncludeMap"));
+    setText("route-report-full-address-list-label", t("routeReportFullAddressList"));
     setText("batch-route-addresses", t("batchRouteAction"));
     ["drivers", "distributors", "addresses", "routes"].forEach(function(tableName) {
       setText("selected-chip-" + tableName, t("selectedChipEmpty"));
@@ -7966,7 +8060,11 @@
   function renderActiveRouteReports() {
     if (!currentRouteReportsToPrint || currentRouteReportsToPrint.length === 0) return;
     var includeMap = routeReportIncludeMap ? routeReportIncludeMap.checked : true;
-    var html = renderRouteReportsHtml(currentRouteReportsToPrint, { includeMap });
+    var useFullAddressList = routeReportFullAddressList ? routeReportFullAddressList.checked : false;
+    var html = renderRouteReportsHtml(currentRouteReportsToPrint, {
+      includeMap,
+      useFullAddressList
+    });
     routeReportModalContent.innerHTML = html;
     if (includeMap) {
       initRouteReportMaps(routeReportModalContent);
@@ -8491,6 +8589,11 @@
   }
   if (routeReportIncludeMap) {
     routeReportIncludeMap.addEventListener("change", function() {
+      renderActiveRouteReports();
+    });
+  }
+  if (routeReportFullAddressList) {
+    routeReportFullAddressList.addEventListener("change", function() {
       renderActiveRouteReports();
     });
   }

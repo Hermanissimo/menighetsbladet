@@ -50,4 +50,6 @@ export let routeReportModalPrint = document.getElementById("route-report-modal-p
 export let routeReportModalContent = document.getElementById("route-report-modal-content");
 export let routeReportIncludeMap = document.getElementById("route-report-include-map");
 export let routeReportIncludeMapLabel = document.getElementById("route-report-include-map-label");
+export let routeReportFullAddressList = document.getElementById("route-report-full-address-list");
+export let routeReportFullAddressListLabel = document.getElementById("route-report-full-address-list-label");
 

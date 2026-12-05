@@ -1,7 +1,7 @@
 import { currentData } from "./state.js";
 import { escapeHtml, toInt } from "./utils.js";
 import { t } from "./i18n.js";
-import { normalizeRouteIdentifier } from "./calculations.js";
+import { normalizeRouteIdentifier, formatRange } from "./calculations.js";
 import { setupResilientTileLayer } from "./map.js";
 
 // Helper to find a route's data
@@ -192,10 +192,76 @@ function sortAddressItems(items) {
   });
 }
 
+export function formatStreetRangeSummary(sortedEven, sortedOdd, isWholeStreet) {
+  var evenNums = [];
+  var evenSeen = {};
+  (sortedEven || []).forEach(function (it) {
+    if (it.num && !evenSeen[it.num]) {
+      evenSeen[it.num] = true;
+      evenNums.push(it.num);
+    }
+  });
+
+  var oddNums = [];
+  var oddSeen = {};
+  (sortedOdd || []).forEach(function (it) {
+    if (it.num && !oddSeen[it.num]) {
+      oddSeen[it.num] = true;
+      oddNums.push(it.num);
+    }
+  });
+
+  var hasEven = (sortedEven || []).length > 0;
+  var hasOdd = (sortedOdd || []).length > 0;
+  if (!hasEven && !hasOdd) {
+    return "";
+  }
+
+  var parts = [];
+  if (evenNums.length > 0) {
+    parts.push(formatRange(evenNums));
+  }
+  if (oddNums.length > 0) {
+    parts.push(formatRange(oddNums));
+  }
+
+  var andWord = t("routeReportRangeAnd") || "and";
+  var rangeText = parts.join(" " + andWord + " ");
+
+  var note = "";
+  if (isWholeStreet) {
+    note = t("routeReportRangeWholeStreet") || "(whole street)";
+  } else if (hasEven && hasOdd) {
+    note = t("routeReportRangeBoth") || "(both odd and even numbers)";
+  } else if (hasOdd) {
+    note = t("routeReportRangeOnlyOdd") || "(only odd numbers)";
+  } else if (hasEven) {
+    note = t("routeReportRangeOnlyEven") || "(only even numbers)";
+  }
+
+  if (rangeText && note) {
+    return rangeText + " " + note;
+  }
+  return rangeText || note;
+}
+
 // Generate HTML for one or more route reports
 export function renderRouteReportsHtml(routes, options) {
   var includeMap = options && options.includeMap !== undefined ? options.includeMap : true;
+  var useFullAddressList = options && options.useFullAddressList !== undefined ? options.useFullAddressList : false;
   var html = "";
+
+  // Map each street across the entire dataset to the set of route IDs covering it
+  var streetRouteSetMap = {};
+  (currentData.addresses || []).forEach(function (addr) {
+    var parsed = parseAddressParts(addr.address);
+    var street = parsed.street || "Uspesifisert gate";
+    if (!streetRouteSetMap[street]) {
+      streetRouteSetMap[street] = {};
+    }
+    var rId = normalizeRouteIdentifier(addr.route || "");
+    streetRouteSetMap[street][rId] = true;
+  });
 
   var distByName = {};
   (currentData.distributors || []).forEach(function (d) {
@@ -346,19 +412,29 @@ export function renderRouteReportsHtml(routes, options) {
       html += "<div class=\"route-street-block\">";
       html += "  <h3 class=\"route-street-title\">" + escapeHtml(street) + "</h3>";
 
-      // Even / Odd lines
-      if (sortedEven.length > 0) {
-        var evenStr = sortedEven.map(function (it) {
-          return it.inc > 1 ? it.num + " (" + it.inc + ")" : it.num;
-        }).join(", ");
-        html += "  <div class=\"route-street-row\"><span class=\"route-num-label\"><strong>" + escapeHtml(t("routeReportEven") || "Partall") + ":</strong></span> " + escapeHtml(evenStr) + "</div>";
-      }
+      // Full address list vs. grouped street ranges
+      if (useFullAddressList) {
+        if (sortedEven.length > 0) {
+          var evenStr = sortedEven.map(function (it) {
+            return it.inc > 1 ? it.num + " (" + it.inc + ")" : it.num;
+          }).join(", ");
+          html += "  <div class=\"route-street-row\"><span class=\"route-num-label\"><strong>" + escapeHtml(t("routeReportEven") || "Partall") + ":</strong></span> " + escapeHtml(evenStr) + "</div>";
+        }
 
-      if (sortedOdd.length > 0) {
-        var oddStr = sortedOdd.map(function (it) {
-          return it.inc > 1 ? it.num + " (" + it.inc + ")" : it.num;
-        }).join(", ");
-        html += "  <div class=\"route-street-row\"><span class=\"route-num-label\"><strong>" + escapeHtml(t("routeReportOdd") || "Oddetall") + ":</strong></span> " + escapeHtml(oddStr) + "</div>";
+        if (sortedOdd.length > 0) {
+          var oddStr = sortedOdd.map(function (it) {
+            return it.inc > 1 ? it.num + " (" + it.inc + ")" : it.num;
+          }).join(", ");
+          html += "  <div class=\"route-street-row\"><span class=\"route-num-label\"><strong>" + escapeHtml(t("routeReportOdd") || "Oddetall") + ":</strong></span> " + escapeHtml(oddStr) + "</div>";
+        }
+      } else if (sortedEven.length > 0 || sortedOdd.length > 0) {
+        var streetRoutes = streetRouteSetMap[street] || {};
+        var streetRouteKeys = Object.keys(streetRoutes);
+        var isWholeStreet = streetRouteKeys.length === 1 && streetRouteKeys[0] === routeId;
+        var summaryStr = formatStreetRangeSummary(sortedEven, sortedOdd, isWholeStreet);
+        if (summaryStr) {
+          html += "  <div class=\"route-street-row route-street-range-row\">" + escapeHtml(summaryStr) + "</div>";
+        }
       }
 
       // Excluded items - each on its own row
@@ -398,7 +474,7 @@ export function renderRouteReportsHtml(routes, options) {
 
     html += "</div>"; // End print-page
 
-    if (includeMap) {
+    if (includeMap && routeAddresses.length > 0) {
       var safeRouteId = "r" + rIdx + "-" + routeId.replace(/[^a-zA-Z0-9_-]/g, "_");
       var mapTitle = escapeHtml(t("routeReportMapHeading", { route: routeId }) || ("Rute " + routeId + " kart"));
 

@@ -379,7 +379,7 @@ function parseNum(numStr) {
   return m ? parseInt(m[1], 10) : 0;
 }
 
-function formatRange(nums) {
+export function formatRange(nums) {
   if (!nums || nums.length === 0) return '';
   if (nums.length === 1) return nums[0];
   var s = nums.slice().sort(function(a, b) { 

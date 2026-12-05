@@ -1,7 +1,7 @@
 import { saveTextDownload } from "./utils.js";
 import { currentLang, setLang, detectInitialLanguage, t } from "./i18n.js";
 import { currentData, filterState, editState, paginationState, tableTitleKeys, fieldLabelKeyByTable, requiredFieldsByMode, closeGuardState, COL_WIDTHS_KEY } from "./state.js";
-import { statusEl, fileInput, chooseFileLabel, saveGroup, saveChangesBtn, saveAsCopyBtn, saveDropdownToggle, saveDropdownMenu, languageSelect, settingsToggle, settingsPanel, editModalTitle, reportModal, reportModalClose, reportModalPrint, reportModalContent, routeReportModal, routeReportModalClose, routeReportModalPrint, routeReportModalContent, routeReportIncludeMap } from "./dom.js";
+import { statusEl, fileInput, chooseFileLabel, saveGroup, saveChangesBtn, saveAsCopyBtn, saveDropdownToggle, saveDropdownMenu, languageSelect, settingsToggle, settingsPanel, editModalTitle, reportModal, reportModalClose, reportModalPrint, reportModalContent, routeReportModal, routeReportModalClose, routeReportModalPrint, routeReportModalContent, routeReportIncludeMap, routeReportFullAddressList } from "./dom.js";
 import { normalizeRouteIdentifier, recomputeMetricsFromCurrentData, normalizeRecords, normalizeAddressRow, getDistributorRoutes, normalizeDistributorRow, recalculateRoutesFromCurrentData, recalculatePaperCounts } from "./calculations.js";
 import { getIndexedDb, idbGetValue, idbSetValue, idbGetAll, withoutStoreId, cleanRecordForStore, IDB_JSON_CACHE_KEY, IDB_RECORD_STORES } from "./api.js";
 import { initEditModal, initAddButtons, initDeleteModal, initBatchStatusModal, initMergeRoutesModal, initBatchRouteModal, initLoadResultModal, openSourceMissingModal, closeSourceMissingModal, initSourceMissingModal, initUserGuideModal, openCloseGuardModal, initCloseGuardModal } from "./modals.js";
@@ -272,6 +272,7 @@ function applyLanguage(lang) {
   setText("route-report-modal-title", t("routeReportModalTitle"));
   setText("route-report-modal-print", t("reportModalPrint"));
   setText("route-report-include-map-label", t("routeReportIncludeMap"));
+  setText("route-report-full-address-list-label", t("routeReportFullAddressList"));
   setText("batch-route-addresses", t("batchRouteAction"));
   ["drivers", "distributors", "addresses", "routes"].forEach(function (tableName) {
     setText("selected-chip-" + tableName, t("selectedChipEmpty"));
@@ -1322,7 +1323,11 @@ let currentRouteReportsToPrint = [];
 export function renderActiveRouteReports() {
   if (!currentRouteReportsToPrint || currentRouteReportsToPrint.length === 0) return;
   var includeMap = routeReportIncludeMap ? routeReportIncludeMap.checked : true;
-  var html = renderRouteReportsHtml(currentRouteReportsToPrint, { includeMap: includeMap });
+  var useFullAddressList = routeReportFullAddressList ? routeReportFullAddressList.checked : false;
+  var html = renderRouteReportsHtml(currentRouteReportsToPrint, {
+    includeMap: includeMap,
+    useFullAddressList: useFullAddressList
+  });
   routeReportModalContent.innerHTML = html;
   if (includeMap) {
     initRouteReportMaps(routeReportModalContent);
@@ -1921,6 +1926,11 @@ if (reportModalPrint) {
 }
 if (routeReportIncludeMap) {
   routeReportIncludeMap.addEventListener('change', function () {
+    renderActiveRouteReports();
+  });
+}
+if (routeReportFullAddressList) {
+  routeReportFullAddressList.addEventListener('change', function () {
     renderActiveRouteReports();
   });
 }
