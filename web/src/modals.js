@@ -226,7 +226,36 @@ export function buildModalFields(tableName, row, fields) {
       control.required = getRequiredFields(tableName).indexOf(fieldName) !== -1;
       control.setAttribute("data-field", fieldName);
       label.appendChild(control);
-      if (label._extraActionBtn) {
+
+      if (control.multiple || control.getAttribute("data-type") === "multiselect") {
+        var multiselectFooter = document.createElement("div");
+        multiselectFooter.className = "modal-multiselect-footer";
+
+        var multiselectInfo = document.createElement("span");
+        multiselectInfo.className = "modal-multiselect-info";
+        multiselectInfo.setAttribute("role", "status");
+        multiselectInfo.setAttribute("aria-live", "polite");
+
+        var updateMultiselectInfo = function () {
+          var selectedCount = 0;
+          for (var optIdx = 0; optIdx < control.options.length; optIdx++) {
+            if (control.options[optIdx].selected) {
+              selectedCount++;
+            }
+          }
+          multiselectInfo.textContent = t("multiselectSelectedCount", { count: selectedCount });
+        };
+
+        control.addEventListener("change", updateMultiselectInfo);
+        updateMultiselectInfo();
+        multiselectFooter.appendChild(multiselectInfo);
+
+        if (label._extraActionBtn) {
+          multiselectFooter.appendChild(label._extraActionBtn);
+          delete label._extraActionBtn;
+        }
+        label.appendChild(multiselectFooter);
+      } else if (label._extraActionBtn) {
         label.appendChild(label._extraActionBtn);
         delete label._extraActionBtn;
       }

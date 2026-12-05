@@ -874,8 +874,18 @@ a.mailto-link:hover {
   cursor: pointer;
   margin: 0;
 }
+.modal-multiselect-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: 0.15rem;
+}
+.modal-multiselect-info {
+  font-size: 0.82rem;
+  color: var(--muted);
+}
 .modal-clear-routes-btn {
-  justify-self: start;
   padding: 0.3rem 0.65rem;
   font-size: 0.82rem;
 }

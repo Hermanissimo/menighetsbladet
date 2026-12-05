@@ -74,6 +74,7 @@
       infoEditDrivers: "<h4>Edit Driver</h4><p>Modify driver details here.</p><ul><li><strong>Email:</strong> valid format (or empty).</li><li><strong>Phone:</strong> numbers, +, -, () (or empty).</li><li><strong>Driver Nr:</strong> letters, numbers, -, / (or empty).</li><li><strong>Extra magazines:</strong> integer (or empty).</li><li><strong>Required fields:</strong> Driver Name.</li></ul>",
       infoEditDistributors: "<h4>Edit Distributor</h4><p>Modify distributor details here.</p><ul><li><strong>Email:</strong> valid format (or empty).</li><li><strong>Phone:</strong> numbers, +, -, () (or empty).</li><li><strong>Routes:</strong> click a route to select or deselect, or clear all routes.</li><li><strong>Driver linkage</strong> is automatically resolved.</li><li><strong>Required fields:</strong> Distributor Name.</li></ul>",
       clearRoutesSelection: "Clear routes",
+      multiselectSelectedCount: "{count} selected",
       infoEditAddresses: "<h4>Edit Address</h4><p>Modify a single address record.</p><ul><li><strong>Households:</strong> positive integer (> 0).</li><li><strong>Excluded:</strong> zero or positive integer (>= 0).</li><li><strong>Postnr:</strong> exactly 4 digits (or empty).</li><li><strong>Required fields:</strong> Address, Route.</li></ul>",
       infoEditRoutes: "<h4>Edit Route</h4><p>Modify route metadata.</p><ul><li><strong>Route ID:</strong> Unique non-empty route identifier.</li><li><strong>Requires Distributor:</strong> If checked, you must assign a distributor.</li><li><strong>Extra magazines:</strong> integer (or empty).</li><li><strong>Required fields:</strong> Route ID.</li></ul>",
       mapInfoFilter: '<strong>Filter:</strong> Use the "Filter by Route" dropdown above the map to only show addresses assigned to a specific route.',
@@ -460,6 +461,7 @@
       infoEditDrivers: "<h4>Rediger sj\xE5f\xF8r</h4><p>Endre sj\xE5f\xF8rdetaljer.</p><ul><li><strong>E-post:</strong> gyldig format (eller tomt).</li><li><strong>Telefon:</strong> tall, +, -, () (eller tomt).</li><li><strong>Sj\xE5f\xF8rnr:</strong> bokstaver, tall, -, / (eller tomt).</li><li><strong>Ekstra blader:</strong> heltall (eller tomt).</li><li><strong>P\xE5krevde felt:</strong> Sj\xE5f\xF8rnavn.</li></ul>",
       infoEditDistributors: "<h4>Rediger bladb\xE6rer</h4><p>Endre bladb\xE6rerdetaljer.</p><ul><li><strong>E-post:</strong> gyldig format (eller tomt).</li><li><strong>Telefon:</strong> tall, +, -, () (eller tomt).</li><li><strong>Ruter:</strong> klikk p\xE5 en rute for \xE5 velge eller fjerne den, eller fjern alle valg.</li><li><strong>Sj\xE5f\xF8rkobling</strong> l\xF8ses automatisk.</li><li><strong>P\xE5krevde felt:</strong> Bladb\xE6rernavn.</li></ul>",
       clearRoutesSelection: "Fjern rutevalg",
+      multiselectSelectedCount: "{count} valgt",
       infoEditAddresses: "<h4>Rediger adresse</h4><p>Endre en enkelt adresse.</p><ul><li><strong>Husstander:</strong> positivt heltall (> 0).</li><li><strong>Ekskluderte:</strong> null eller positivt heltall (>= 0).</li><li><strong>Postnr:</strong> n\xF8yaktig 4 siffer (eller tomt).</li><li><strong>P\xE5krevde felt:</strong> Adresse, Rute.</li></ul>",
       infoEditRoutes: "<h4>Rediger rute</h4><p>Endre rutedata.</p><ul><li><strong>Rute-ID:</strong> M\xE5 v\xE6re en unik, ikke-tom tekst.</li><li><strong>Krever bladb\xE6rer:</strong> Hvis krysset av, m\xE5 du tilordne en bladb\xE6rer.</li><li><strong>Ekstra blader:</strong> heltall (eller tomt).</li><li><strong>P\xE5krevde felt:</strong> Rute-ID.</li></ul>",
       mapInfoFilter: '<strong>Filtrer:</strong> Bruk "Filtrer etter rute"-nedtrekksmenyen over kartet for \xE5 bare vise adresser tildelt en bestemt rute.',
@@ -845,6 +847,7 @@
       infoEditDrivers: "<h4>Rediger sj\xE5f\xF8r</h4><p>Endre sj\xE5f\xF8rdetaljar.</p><ul><li><strong>E-post:</strong> gyldig format (eller tomt).</li><li><strong>Telefon:</strong> tal, +, -, () (eller tomt).</li><li><strong>Sj\xE5f\xF8rnr:</strong> bokstavar, tal, -, / (eller tomt).</li><li><strong>Ekstra blad:</strong> heiltal (eller tomt).</li><li><strong>Kravde felt:</strong> Sj\xE5f\xF8rnamn.</li></ul>",
       infoEditDistributors: "<h4>Rediger bladberar</h4><p>Endre bladberardetaljar.</p><ul><li><strong>E-post:</strong> gyldig format (eller tomt).</li><li><strong>Telefon:</strong> tal, +, -, () (eller tomt).</li><li><strong>Ruter:</strong> klikk p\xE5 ei rute for \xE5 velje eller fjerne ho, eller fjern alle val.</li><li><strong>Sj\xE5f\xF8rkopling</strong> vert l\xF8yst automatisk.</li><li><strong>Kravde felt:</strong> Bladberarnamn.</li></ul>",
       clearRoutesSelection: "Fjern ruteval",
+      multiselectSelectedCount: "{count} valt",
       infoEditAddresses: "<h4>Rediger adresse</h4><p>Endre ei enkelt adresse.</p><ul><li><strong>Husstandar:</strong> positivt heiltal (> 0).</li><li><strong>Ekskluderte:</strong> null eller positivt heiltal (>= 0).</li><li><strong>Postnr:</strong> n\xF8yaktig 4 siffer (eller tomt).</li><li><strong>Kravde felt:</strong> Adresse, Rute.</li></ul>",
       infoEditRoutes: "<h4>Rediger rute</h4><p>Endre rutedata.</p><ul><li><strong>Rute-ID:</strong> M\xE5 vere ein unik, ikkje-tom tekst.</li><li><strong>Krev bladberar:</strong> Om kryssa av, m\xE5 du tilordne ein bladberar.</li><li><strong>Ekstra blad:</strong> heiltal (eller tomt).</li><li><strong>Kravde felt:</strong> Rute-ID.</li></ul>",
       mapInfoFilter: '<strong>Filtrer:</strong> Bruk "Filtrer etter rute"-nedtrekksmenyen over kartet for \xE5 berre vise adresser tildelt ei bestemt rute.',
@@ -1230,6 +1233,7 @@
       infoEditDrivers: "<h4>Redigera f\xF6rare</h4><p>\xC4ndra f\xF6rardetaljer.</p><ul><li><strong>E-post:</strong> giltigt format (eller tomt).</li><li><strong>Telefon:</strong> siffror, +, -, () (eller tomt).</li><li><strong>F\xF6rarnr:</strong> bokst\xE4ver, siffror, -, / (eller tomt).</li><li><strong>Extra blad:</strong> heltal (eller tomt).</li><li><strong>Kr\xE4vda f\xE4lt:</strong> F\xF6rarnamn.</li></ul>",
       infoEditDistributors: "<h4>Redigera distribut\xF6r</h4><p>\xC4ndra distribut\xF6rsdetaljer.</p><ul><li><strong>E-post:</strong> giltigt format (eller tomt).</li><li><strong>Telefon:</strong> siffror, +, -, () (eller tomt).</li><li><strong>Rutter:</strong> klicka p\xE5 en rutt f\xF6r att v\xE4lja eller avmarkera den, eller rensa alla val.</li><li><strong>F\xF6rarkoppling</strong> l\xF6ses automatiskt.</li><li><strong>Kr\xE4vda f\xE4lt:</strong> Distribut\xF6rsnamn.</li></ul>",
       clearRoutesSelection: "Rensa ruttval",
+      multiselectSelectedCount: "{count} valda",
       infoEditAddresses: "<h4>Redigera adress</h4><p>\xC4ndra en enskild adress.</p><ul><li><strong>Hush\xE5ll:</strong> positivt heltal (> 0).</li><li><strong>Exkluderade:</strong> noll eller positivt heltal (>= 0).</li><li><strong>Postnr:</strong> exakt 4 siffror (eller tomt).</li><li><strong>Kr\xE4vda f\xE4lt:</strong> Adress, Rutt.</li></ul>",
       infoEditRoutes: "<h4>Redigera rutt</h4><p>\xC4ndra ruttdata.</p><ul><li><strong>Rutt-ID:</strong> Kom ih\xE5g mellanslag (t.ex. A 10).</li><li><strong>Kr\xE4ver distribut\xF6r:</strong> Om ikryssad m\xE5ste du tilldela en distribut\xF6r.</li><li><strong>Extra blad:</strong> heltal (eller tomt).</li><li><strong>Kr\xE4vda f\xE4lt:</strong> Rutt-ID.</li></ul>",
       mapInfoFilter: '<strong>Filtrera:</strong> Anv\xE4nd "Filtrera efter rutt"-rullgardinsmenyn ovanf\xF6r kartan f\xF6r att endast visa adresser tilldelade en specifik rutt.',
@@ -4871,7 +4875,31 @@
       control.required = getRequiredFields(tableName).indexOf(fieldName) !== -1;
       control.setAttribute("data-field", fieldName);
       label.appendChild(control);
-      if (label._extraActionBtn) {
+      if (control.multiple || control.getAttribute("data-type") === "multiselect") {
+        var multiselectFooter = document.createElement("div");
+        multiselectFooter.className = "modal-multiselect-footer";
+        var multiselectInfo = document.createElement("span");
+        multiselectInfo.className = "modal-multiselect-info";
+        multiselectInfo.setAttribute("role", "status");
+        multiselectInfo.setAttribute("aria-live", "polite");
+        var updateMultiselectInfo = function() {
+          var selectedCount = 0;
+          for (var optIdx = 0; optIdx < control.options.length; optIdx++) {
+            if (control.options[optIdx].selected) {
+              selectedCount++;
+            }
+          }
+          multiselectInfo.textContent = t("multiselectSelectedCount", { count: selectedCount });
+        };
+        control.addEventListener("change", updateMultiselectInfo);
+        updateMultiselectInfo();
+        multiselectFooter.appendChild(multiselectInfo);
+        if (label._extraActionBtn) {
+          multiselectFooter.appendChild(label._extraActionBtn);
+          delete label._extraActionBtn;
+        }
+        label.appendChild(multiselectFooter);
+      } else if (label._extraActionBtn) {
         label.appendChild(label._extraActionBtn);
         delete label._extraActionBtn;
       }

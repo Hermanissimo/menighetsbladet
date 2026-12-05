@@ -272,17 +272,22 @@ const { runCrudRoundtripCase } = require('../helpers/crud_roundtrip_harness.js')
         await triggerRowAction('distributors', 'Berit Bærer', 'edit');
         await page.waitForSelector('#edit-modal:not([hidden])');
 
-        // Verify A 1 is selected initially and Clear routes button is enabled
+        // Verify A 1 is selected initially, info text shows "1 selected", and Clear routes button is enabled
+        const multiselectInfo = page.locator('#edit-modal-form .modal-multiselect-info');
+        assert.equal(await multiselectInfo.isVisible(), true, 'Multiselect info text must be visible');
+        assert.equal((await multiselectInfo.innerText()).trim(), '1 selected', 'Initial info text must show 1 selected');
+
         const clearBtn = page.locator('#edit-modal-clear-routes');
         assert.equal(await clearBtn.isVisible(), true, 'Clear routes button must be visible');
         assert.equal(await clearBtn.isDisabled(), false, 'Clear routes button must be enabled when routes are selected');
 
-        // Click Clear routes -> 0 routes selected, button disables
+        // Click Clear routes -> 0 routes selected, info text updates to "0 selected", button disables
         await clearBtn.click();
         const selectedCount = await page.$$eval('#edit-modal-form select[data-field="routes"] option', (opts) =>
           opts.filter((o) => o.selected).length
         );
         assert.equal(selectedCount, 0, 'All routes must be deselected after clicking Clear routes');
+        assert.equal((await multiselectInfo.innerText()).trim(), '0 selected', 'Info text must update to 0 selected');
         assert.equal(await clearBtn.isDisabled(), true, 'Clear routes button must disable once 0 routes are selected');
 
         await page.click('#edit-modal-save');
@@ -358,6 +363,9 @@ const { runCrudRoundtripCase } = require('../helpers/crud_roundtrip_harness.js')
         await page.waitForSelector('#edit-modal:not([hidden])');
 
         // Dispatch plain mousedown (no Ctrl) on the already-selected A 2 option to toggle it off
+        const multiselectInfo = page.locator('#edit-modal-form .modal-multiselect-info');
+        assert.equal((await multiselectInfo.innerText()).trim(), '1 selected');
+
         const optionLocator = page.locator('#edit-modal-form select[data-field="routes"] option[value="A 2"]');
         await optionLocator.dispatchEvent('mousedown');
 
@@ -365,6 +373,7 @@ const { runCrudRoundtripCase } = require('../helpers/crud_roundtrip_harness.js')
           opts.filter((o) => o.selected).map((o) => o.value)
         );
         assert.deepEqual(selectedValues, [], 'Single-clicking selected option A 2 must toggle it off to 0 selected');
+        assert.equal((await multiselectInfo.innerText()).trim(), '0 selected', 'Info text must update to 0 selected on toggle');
         assert.equal(await page.locator('#edit-modal-clear-routes').isDisabled(), true);
 
         await page.click('#edit-modal-save');
