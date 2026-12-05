@@ -263,6 +263,153 @@ const { runCrudRoundtripCase } = require('../helpers/crud_roundtrip_harness.js')
       }
     });
 
+    // =========================================================================
+    // 5. UPDATE DISTRIBUTOR — DESELECT ALL ROUTES VIA "CLEAR ROUTES" BUTTON
+    // =========================================================================
+    await runCrudRoundtripCase(browser, {
+      name: 'Distributors — UPDATE deselect all routes via Clear button (unassigns route A 1 in route model)',
+      async makeChange({ page, triggerRowAction }) {
+        await triggerRowAction('distributors', 'Berit Bærer', 'edit');
+        await page.waitForSelector('#edit-modal:not([hidden])');
+
+        // Verify A 1 is selected initially and Clear routes button is enabled
+        const clearBtn = page.locator('#edit-modal-clear-routes');
+        assert.equal(await clearBtn.isVisible(), true, 'Clear routes button must be visible');
+        assert.equal(await clearBtn.isDisabled(), false, 'Clear routes button must be enabled when routes are selected');
+
+        // Click Clear routes -> 0 routes selected, button disables
+        await clearBtn.click();
+        const selectedCount = await page.$$eval('#edit-modal-form select[data-field="routes"] option', (opts) =>
+          opts.filter((o) => o.selected).length
+        );
+        assert.equal(selectedCount, 0, 'All routes must be deselected after clicking Clear routes');
+        assert.equal(await clearBtn.isDisabled(), true, 'Clear routes button must disable once 0 routes are selected');
+
+        await page.click('#edit-modal-save');
+        await page.waitForSelector('#edit-modal', { state: 'hidden' });
+      },
+      async checkChangeUi({ findTableRow }) {
+        const beritRow = await findTableRow('distributors', 'Berit Bærer');
+        assert.ok(beritRow);
+        assert.equal(beritRow.cells[2], '', 'Berit Bærer must show no assigned routes');
+        assert.equal(beritRow.cells[9], '2', 'Berit Bærer paperCount must drop to her own extraPapers (2)');
+      },
+      async checkRelatedUi({ findTableRow, readDashboard }) {
+        // Route A 1 must have distributor & driver cleared
+        const routeA1 = await findTableRow('routes', 'A 1');
+        assert.ok(routeA1);
+        assert.equal(routeA1.cells[3], '', 'Route A 1 distributor column must be cleared');
+        assert.equal(routeA1.cells[4], '', 'Route A 1 driver column must be cleared');
+
+        // Driver Knut Sjåfør loses route A 1 (retains direct route B 1 only)
+        const knutRow = await findTableRow('drivers', 'Knut Sjåfør');
+        assert.ok(knutRow);
+        assert.equal(knutRow.cells[7], '1');
+        assert.equal(knutRow.cells[8], '15');
+
+        // Addresses on A 1 no longer display a distributor
+        const tv1 = await findTableRow('addresses', 'Testveien 1');
+        assert.ok(tv1);
+        assert.equal(tv1.cells[3], '', 'Testveien 1 must no longer show a distributor');
+
+        // Dashboard reflects A 1 becoming an unassigned route (3 addresses / 7 households moved to unassigned)
+        const dash = await readDashboard();
+        assert.equal(dash.routesAssigned, 2);
+        assert.equal(dash.routesUnassigned, 1);
+        assert.equal(dash.addrUnassigned, 4);        // Villaveien 7 + Testveien 1, 3, 5
+        assert.equal(dash.householdsUnassigned, 8);  // 1 + (1 + 4 + 2)
+        assert.equal(dash.householdsIncluded, 11);   // 15 - 4
+        assert.equal(dash.papersToOrder, 21);        // 11 + 10 extra
+      },
+      checkChangedData(data) {
+        const berit = data.distributors.find((d) => d.name === 'Berit Bærer');
+        assert.ok(berit);
+        assert.deepEqual(berit.routes, [], 'Berit Bærer routes array must be empty');
+        assert.equal(berit.paperCount, '2');
+      },
+      checkRelatedData(data) {
+        const rtA1 = data.routes.find((r) => r.routeId === 'A 1');
+        assert.ok(rtA1);
+        assert.equal(rtA1.distributor, '', 'Route A 1 distributor must be cleared in route model');
+        assert.equal(rtA1.driver, '', 'Route A 1 driver must be cleared in route model');
+        const knut = data.drivers.find((d) => d.name === 'Knut Sjåfør');
+        assert.equal(knut.routeCount, '1');
+        assert.equal(knut.paperCount, '15');
+        ['Testveien 1', 'Testveien 3', 'Testveien 5'].forEach((addrName) => {
+          const addr = data.addresses.find((a) => a.address === addrName);
+          assert.equal(addr.distributor, '');
+          assert.equal(addr.driverName, '');
+        });
+      },
+      checkSavedFile(saved) {
+        assert.deepEqual(saved.distributors.find((d) => d.name === 'Berit Bærer').routes, []);
+        const rtA1 = saved.routes.find((r) => r.routeId === 'A 1');
+        assert.equal(rtA1.distributor, '', 'Saved route A 1 must persist empty distributor');
+      }
+    });
+
+    // =========================================================================
+    // 6. UPDATE DISTRIBUTOR — SINGLE-CLICK TOGGLE DESELECT ON SELECTED ROUTE OPTION
+    // =========================================================================
+    await runCrudRoundtripCase(browser, {
+      name: 'Distributors — UPDATE single-click deselect route option without Ctrl (unassigns route A 2)',
+      async makeChange({ page, triggerRowAction }) {
+        await triggerRowAction('distributors', 'Uten Sjåfør Bærer', 'edit');
+        await page.waitForSelector('#edit-modal:not([hidden])');
+
+        // Dispatch plain mousedown (no Ctrl) on the already-selected A 2 option to toggle it off
+        const optionLocator = page.locator('#edit-modal-form select[data-field="routes"] option[value="A 2"]');
+        await optionLocator.dispatchEvent('mousedown');
+
+        const selectedValues = await page.$$eval('#edit-modal-form select[data-field="routes"] option', (opts) =>
+          opts.filter((o) => o.selected).map((o) => o.value)
+        );
+        assert.deepEqual(selectedValues, [], 'Single-clicking selected option A 2 must toggle it off to 0 selected');
+        assert.equal(await page.locator('#edit-modal-clear-routes').isDisabled(), true);
+
+        await page.click('#edit-modal-save');
+        await page.waitForSelector('#edit-modal', { state: 'hidden' });
+      },
+      async checkChangeUi({ findTableRow }) {
+        const utenRow = await findTableRow('distributors', 'Uten Sjåfør Bærer');
+        assert.ok(utenRow);
+        assert.equal(utenRow.cells[2], '');
+        assert.equal(utenRow.cells[9], '0');
+      },
+      async checkRelatedUi({ findTableRow, readDashboard }) {
+        const routeA2 = await findTableRow('routes', 'A 2');
+        assert.ok(routeA2);
+        assert.equal(routeA2.cells[3], '', 'Route A 2 distributor must be cleared');
+        const bakkestien = await findTableRow('addresses', 'Bakkestien 2');
+        assert.ok(bakkestien);
+        assert.equal(bakkestien.cells[3], '', 'Bakkestien 2 must no longer show a distributor');
+
+        const dash = await readDashboard();
+        assert.equal(dash.routesAssigned, 2);
+        assert.equal(dash.routesUnassigned, 1);
+        assert.equal(dash.addrUnassigned, 2);       // Villaveien 7 + Bakkestien 2
+        assert.equal(dash.householdsUnassigned, 4); // 1 + 3
+        assert.equal(dash.householdsIncluded, 12);  // 15 - 3
+        assert.equal(dash.papersToOrder, 22);       // 12 + 10 extra
+      },
+      checkChangedData(data) {
+        const dist = data.distributors.find((d) => d.name === 'Uten Sjåfør Bærer');
+        assert.deepEqual(dist.routes, []);
+        assert.equal(dist.paperCount, '0');
+      },
+      checkRelatedData(data) {
+        const rtA2 = data.routes.find((r) => r.routeId === 'A 2');
+        assert.equal(rtA2.distributor, '');
+        assert.equal(rtA2.driver, '');
+        const bakkestien = data.addresses.find((a) => a.address === 'Bakkestien 2');
+        assert.equal(bakkestien.distributor, '');
+      },
+      checkSavedFile(saved) {
+        assert.deepEqual(saved.distributors.find((d) => d.name === 'Uten Sjåfør Bærer').routes, []);
+        assert.equal(saved.routes.find((r) => r.routeId === 'A 2').distributor, '');
+      }
+    });
+
     console.log('\n🎉 ALL DISTRIBUTORS 9-STEP CRUD ROUND-TRIP TESTS PASSED!\n');
   } finally {
     await browser.close();

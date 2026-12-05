@@ -130,11 +130,12 @@ export function buildModalFields(tableName, row, fields) {
         control.multiple = true;
         control.size = 10;
         control.setAttribute("data-type", "multiselect");
-        var assignedRoutes = Array.isArray(row[fieldName]) ? row[fieldName] : [];
+        var assignedRoutesNorm = getDistributorRoutes(row).map(normalizeRouteIdentifier);
         currentData.routes.forEach(function (rt) {
           var option = document.createElement("option");
           option.value = rt.routeId;
-          if (assignedRoutes.indexOf(rt.routeId) !== -1) {
+          var normRtId = normalizeRouteIdentifier(rt.routeId);
+          if (assignedRoutesNorm.indexOf(normRtId) !== -1) {
             option.selected = true;
           }
           var text = rt.routeId;
@@ -144,6 +145,45 @@ export function buildModalFields(tableName, row, fields) {
           option.textContent = text;
           control.appendChild(option);
         });
+
+        // Allow single-click toggling on options so users can easily deselect routes without holding Ctrl/Cmd.
+        control.addEventListener("mousedown", function (event) {
+          if (event.target && event.target.tagName === "OPTION") {
+            event.preventDefault();
+            var scrollTop = control.scrollTop;
+            event.target.selected = !event.target.selected;
+            control.focus();
+            control.scrollTop = scrollTop;
+            control.dispatchEvent(new Event("change", { bubbles: true }));
+          }
+        });
+
+        var clearBtn = document.createElement("button");
+        clearBtn.type = "button";
+        clearBtn.id = "edit-modal-clear-routes";
+        clearBtn.className = "btn tertiary modal-clear-routes-btn";
+        clearBtn.textContent = t("clearRoutesSelection");
+        var syncClearBtnState = function () {
+          var anySelected = false;
+          for (var i = 0; i < control.options.length; i++) {
+            if (control.options[i].selected) {
+              anySelected = true;
+              break;
+            }
+          }
+          clearBtn.disabled = !anySelected;
+        };
+        clearBtn.addEventListener("click", function (event) {
+          event.preventDefault();
+          event.stopPropagation();
+          for (var i = 0; i < control.options.length; i++) {
+            control.options[i].selected = false;
+          }
+          control.dispatchEvent(new Event("change", { bubbles: true }));
+        });
+        control.addEventListener("change", syncClearBtnState);
+        syncClearBtnState();
+        label._extraActionBtn = clearBtn;
       } else if (tableName === "addresses" && fieldName === "route") {
         control = document.createElement("select");
         var emptyOpt = document.createElement("option");
@@ -186,6 +226,10 @@ export function buildModalFields(tableName, row, fields) {
       control.required = getRequiredFields(tableName).indexOf(fieldName) !== -1;
       control.setAttribute("data-field", fieldName);
       label.appendChild(control);
+      if (label._extraActionBtn) {
+        label.appendChild(label._extraActionBtn);
+        delete label._extraActionBtn;
+      }
 
       var errorDiv = document.createElement("div");
       errorDiv.className = "field-error-message";
@@ -515,17 +559,14 @@ export function initEditModal() {
         var oldDistName = editState.originalName;
         var newDistName = row.name;
 
-        // Keep all routes assigned to this distributor in sync
-        currentData.routes.forEach(function (rt) {
-          if (rt.distributor === row.name || (oldDistName && rt.distributor === oldDistName)) {
-            rt.distributor = newDistName;
-            rt.driver = row.driverName || "";
-            rt.driverNr = row.driverNr || "";
-          }
+        var newRoutes = row.routes || [];
+        var newRoutesNormSet = {};
+        newRoutes.forEach(function(rId) {
+          var normRId = normalizeRouteIdentifier(rId);
+          if (normRId) newRoutesNormSet[normRId] = true;
         });
 
-        var newRoutes = row.routes || [];
-        // Remove assigned routes from other distributors
+        // Remove newly assigned routes from other distributors
         newRoutes.forEach(function(rId) {
           var normRId = normalizeRouteIdentifier(rId);
           if (oldRoutes.map(normalizeRouteIdentifier).indexOf(normRId) === -1) {
@@ -539,29 +580,20 @@ export function initEditModal() {
               }
             });
           }
-          // Update route record in memory
-          var matchedRoute = currentData.routes.find(function(rt) {
-            return normalizeRouteIdentifier(rt.routeId) === normRId;
-          });
-          if (matchedRoute) {
-            matchedRoute.distributor = row.name;
-            matchedRoute.driver = row.driverName || "";
-            matchedRoute.driverNr = row.driverNr || "";
-          }
         });
-        
-        // Clear routes that were unassigned
-        oldRoutes.forEach(function(rId) {
-          var normRId = normalizeRouteIdentifier(rId);
-          if (newRoutes.map(normalizeRouteIdentifier).indexOf(normRId) === -1) {
-            var matchedRoute = currentData.routes.find(function(rt) {
-              return normalizeRouteIdentifier(rt.routeId) === normRId;
-            });
-            if (matchedRoute && (matchedRoute.distributor === row.name || (oldDistName && matchedRoute.distributor === oldDistName))) {
-              matchedRoute.distributor = "";
-              matchedRoute.driver = "";
-              matchedRoute.driverNr = "";
-            }
+
+        // Synchronize route model: assign selected routes and unassign deselected routes
+        currentData.routes.forEach(function (rt) {
+          var normRtId = normalizeRouteIdentifier(rt.routeId);
+          if (newRoutesNormSet[normRtId]) {
+            rt.distributor = newDistName;
+            rt.requiresDistributor = true;
+            rt.driver = row.driverName || "";
+            rt.driverNr = row.driverNr || "";
+          } else if (rt.distributor === newDistName || (oldDistName && rt.distributor === oldDistName)) {
+            rt.distributor = "";
+            rt.driver = "";
+            rt.driverNr = "";
           }
         });
       } else if (editState.tableName === "routes") {

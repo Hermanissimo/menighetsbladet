@@ -72,7 +72,8 @@
       infoAddAddressMap: "<h4>Add Address via Map</h4><p>You have selected a location on the map.</p><ul><li>Verify the address details fetched from Kartverket.</li><li>Select a route to assign this new address to.</li><li>Once confirmed, the address is added to the database.</li></ul>",
       infoReassignRoute: "<h4>Reassign Addresses via Map</h4><p>You are moving selected map markers to a different route.</p><ul><li>This applies to all markers you have selected (Control-clicked).</li><li>Once confirmed, the map will update their colors instantly.</li></ul>",
       infoEditDrivers: "<h4>Edit Driver</h4><p>Modify driver details here.</p><ul><li><strong>Email:</strong> valid format (or empty).</li><li><strong>Phone:</strong> numbers, +, -, () (or empty).</li><li><strong>Driver Nr:</strong> letters, numbers, -, / (or empty).</li><li><strong>Extra magazines:</strong> integer (or empty).</li><li><strong>Required fields:</strong> Driver Name.</li></ul>",
-      infoEditDistributors: "<h4>Edit Distributor</h4><p>Modify distributor details here.</p><ul><li><strong>Email:</strong> valid format (or empty).</li><li><strong>Phone:</strong> numbers, +, -, () (or empty).</li><li><strong>Driver linkage</strong> is automatically resolved.</li><li><strong>Required fields:</strong> Distributor Name, Routes.</li></ul>",
+      infoEditDistributors: "<h4>Edit Distributor</h4><p>Modify distributor details here.</p><ul><li><strong>Email:</strong> valid format (or empty).</li><li><strong>Phone:</strong> numbers, +, -, () (or empty).</li><li><strong>Routes:</strong> click a route to select or deselect, or clear all routes.</li><li><strong>Driver linkage</strong> is automatically resolved.</li><li><strong>Required fields:</strong> Distributor Name.</li></ul>",
+      clearRoutesSelection: "Clear routes",
       infoEditAddresses: "<h4>Edit Address</h4><p>Modify a single address record.</p><ul><li><strong>Households:</strong> positive integer (> 0).</li><li><strong>Excluded:</strong> zero or positive integer (>= 0).</li><li><strong>Postnr:</strong> exactly 4 digits (or empty).</li><li><strong>Required fields:</strong> Address, Route.</li></ul>",
       infoEditRoutes: "<h4>Edit Route</h4><p>Modify route metadata.</p><ul><li><strong>Route ID:</strong> Unique non-empty route identifier.</li><li><strong>Requires Distributor:</strong> If checked, you must assign a distributor.</li><li><strong>Extra magazines:</strong> integer (or empty).</li><li><strong>Required fields:</strong> Route ID.</li></ul>",
       mapInfoFilter: '<strong>Filter:</strong> Use the "Filter by Route" dropdown above the map to only show addresses assigned to a specific route.',
@@ -457,7 +458,8 @@
       infoAddAddressMap: "<h4>Legg til adresse fra kart</h4><p>Du har valgt et sted p\xE5 kartet.</p><ul><li>Sjekk adressedetaljene hentet fra Kartverket.</li><li>Velg hvilken rute du vil legge adressen til i.</li><li>N\xE5r du bekrefter, lagres adressen i databasen.</li></ul>",
       infoReassignRoute: "<h4>Tildel ruter via kart</h4><p>Du flytter valgte kartn\xE5ler til en annen rute.</p><ul><li>Dette gjelder alle n\xE5ler du har valgt (Control-klikk).</li><li>Kartet oppdateres umiddelbart.</li></ul>",
       infoEditDrivers: "<h4>Rediger sj\xE5f\xF8r</h4><p>Endre sj\xE5f\xF8rdetaljer.</p><ul><li><strong>E-post:</strong> gyldig format (eller tomt).</li><li><strong>Telefon:</strong> tall, +, -, () (eller tomt).</li><li><strong>Sj\xE5f\xF8rnr:</strong> bokstaver, tall, -, / (eller tomt).</li><li><strong>Ekstra blader:</strong> heltall (eller tomt).</li><li><strong>P\xE5krevde felt:</strong> Sj\xE5f\xF8rnavn.</li></ul>",
-      infoEditDistributors: "<h4>Rediger bladb\xE6rer</h4><p>Endre bladb\xE6rerdetaljer.</p><ul><li><strong>E-post:</strong> gyldig format (eller tomt).</li><li><strong>Telefon:</strong> tall, +, -, () (eller tomt).</li><li><strong>Sj\xE5f\xF8rkobling</strong> l\xF8ses automatisk.</li><li><strong>P\xE5krevde felt:</strong> Bladb\xE6rernavn, Ruter.</li></ul>",
+      infoEditDistributors: "<h4>Rediger bladb\xE6rer</h4><p>Endre bladb\xE6rerdetaljer.</p><ul><li><strong>E-post:</strong> gyldig format (eller tomt).</li><li><strong>Telefon:</strong> tall, +, -, () (eller tomt).</li><li><strong>Ruter:</strong> klikk p\xE5 en rute for \xE5 velge eller fjerne den, eller fjern alle valg.</li><li><strong>Sj\xE5f\xF8rkobling</strong> l\xF8ses automatisk.</li><li><strong>P\xE5krevde felt:</strong> Bladb\xE6rernavn.</li></ul>",
+      clearRoutesSelection: "Fjern rutevalg",
       infoEditAddresses: "<h4>Rediger adresse</h4><p>Endre en enkelt adresse.</p><ul><li><strong>Husstander:</strong> positivt heltall (> 0).</li><li><strong>Ekskluderte:</strong> null eller positivt heltall (>= 0).</li><li><strong>Postnr:</strong> n\xF8yaktig 4 siffer (eller tomt).</li><li><strong>P\xE5krevde felt:</strong> Adresse, Rute.</li></ul>",
       infoEditRoutes: "<h4>Rediger rute</h4><p>Endre rutedata.</p><ul><li><strong>Rute-ID:</strong> M\xE5 v\xE6re en unik, ikke-tom tekst.</li><li><strong>Krever bladb\xE6rer:</strong> Hvis krysset av, m\xE5 du tilordne en bladb\xE6rer.</li><li><strong>Ekstra blader:</strong> heltall (eller tomt).</li><li><strong>P\xE5krevde felt:</strong> Rute-ID.</li></ul>",
       mapInfoFilter: '<strong>Filtrer:</strong> Bruk "Filtrer etter rute"-nedtrekksmenyen over kartet for \xE5 bare vise adresser tildelt en bestemt rute.',
@@ -841,7 +843,8 @@
       infoAddAddressMap: "<h4>Legg til adresse fr\xE5 kart</h4><p>Du har valt ein stad p\xE5 kartet.</p><ul><li>Sjekk adressedetaljane henta fr\xE5 Kartverket.</li><li>Vel kva rute du vil leggje adressa til i.</li><li>N\xE5r du stadfestar, blir adressa lagra i databasen.</li></ul>",
       infoReassignRoute: "<h4>Tildel ruter via kart</h4><p>Du flyttar valde kartn\xE5ler til ei anna rute.</p><ul><li>Dette gjeld alle n\xE5ler du har valt (Control-klikk).</li><li>Kartet oppdaterast umiddelbart.</li></ul>",
       infoEditDrivers: "<h4>Rediger sj\xE5f\xF8r</h4><p>Endre sj\xE5f\xF8rdetaljar.</p><ul><li><strong>E-post:</strong> gyldig format (eller tomt).</li><li><strong>Telefon:</strong> tal, +, -, () (eller tomt).</li><li><strong>Sj\xE5f\xF8rnr:</strong> bokstavar, tal, -, / (eller tomt).</li><li><strong>Ekstra blad:</strong> heiltal (eller tomt).</li><li><strong>Kravde felt:</strong> Sj\xE5f\xF8rnamn.</li></ul>",
-      infoEditDistributors: "<h4>Rediger bladberar</h4><p>Endre bladberardetaljar.</p><ul><li><strong>E-post:</strong> gyldig format (eller tomt).</li><li><strong>Telefon:</strong> tal, +, -, () (eller tomt).</li><li><strong>Sj\xE5f\xF8rkopling</strong> vert l\xF8yst automatisk.</li><li><strong>Kravde felt:</strong> Bladberarnamn, Ruter.</li></ul>",
+      infoEditDistributors: "<h4>Rediger bladberar</h4><p>Endre bladberardetaljar.</p><ul><li><strong>E-post:</strong> gyldig format (eller tomt).</li><li><strong>Telefon:</strong> tal, +, -, () (eller tomt).</li><li><strong>Ruter:</strong> klikk p\xE5 ei rute for \xE5 velje eller fjerne ho, eller fjern alle val.</li><li><strong>Sj\xE5f\xF8rkopling</strong> vert l\xF8yst automatisk.</li><li><strong>Kravde felt:</strong> Bladberarnamn.</li></ul>",
+      clearRoutesSelection: "Fjern ruteval",
       infoEditAddresses: "<h4>Rediger adresse</h4><p>Endre ei enkelt adresse.</p><ul><li><strong>Husstandar:</strong> positivt heiltal (> 0).</li><li><strong>Ekskluderte:</strong> null eller positivt heiltal (>= 0).</li><li><strong>Postnr:</strong> n\xF8yaktig 4 siffer (eller tomt).</li><li><strong>Kravde felt:</strong> Adresse, Rute.</li></ul>",
       infoEditRoutes: "<h4>Rediger rute</h4><p>Endre rutedata.</p><ul><li><strong>Rute-ID:</strong> M\xE5 vere ein unik, ikkje-tom tekst.</li><li><strong>Krev bladberar:</strong> Om kryssa av, m\xE5 du tilordne ein bladberar.</li><li><strong>Ekstra blad:</strong> heiltal (eller tomt).</li><li><strong>Kravde felt:</strong> Rute-ID.</li></ul>",
       mapInfoFilter: '<strong>Filtrer:</strong> Bruk "Filtrer etter rute"-nedtrekksmenyen over kartet for \xE5 berre vise adresser tildelt ei bestemt rute.',
@@ -1225,7 +1228,8 @@
       infoAddAddressMap: "<h4>L\xE4gg till adress fr\xE5n karta</h4><p>Du har valt en plats p\xE5 kartan.</p><ul><li>Kontrollera adressuppgifterna h\xE4mtade fr\xE5n Kartverket.</li><li>V\xE4lj vilken rutt du vill tilldela adressen till.</li><li>N\xE4r du bekr\xE4ftar sparas adressen i databasen.</li></ul>",
       infoReassignRoute: "<h4>Tilldela rutter via karta</h4><p>Du flyttar valda kartn\xE5lar till en annan rutt.</p><ul><li>Detta g\xE4ller alla n\xE5lar du har valt (Control-klick).</li><li>Kartan uppdateras direkt.</li></ul>",
       infoEditDrivers: "<h4>Redigera f\xF6rare</h4><p>\xC4ndra f\xF6rardetaljer.</p><ul><li><strong>E-post:</strong> giltigt format (eller tomt).</li><li><strong>Telefon:</strong> siffror, +, -, () (eller tomt).</li><li><strong>F\xF6rarnr:</strong> bokst\xE4ver, siffror, -, / (eller tomt).</li><li><strong>Extra blad:</strong> heltal (eller tomt).</li><li><strong>Kr\xE4vda f\xE4lt:</strong> F\xF6rarnamn.</li></ul>",
-      infoEditDistributors: "<h4>Redigera distribut\xF6r</h4><p>\xC4ndra distribut\xF6rsdetaljer.</p><ul><li><strong>E-post:</strong> giltigt format (eller tomt).</li><li><strong>Telefon:</strong> siffror, +, -, () (eller tomt).</li><li><strong>F\xF6rarkoppling</strong> l\xF6ses automatiskt.</li><li><strong>Kr\xE4vda f\xE4lt:</strong> Distribut\xF6rsnamn, Rutter.</li></ul>",
+      infoEditDistributors: "<h4>Redigera distribut\xF6r</h4><p>\xC4ndra distribut\xF6rsdetaljer.</p><ul><li><strong>E-post:</strong> giltigt format (eller tomt).</li><li><strong>Telefon:</strong> siffror, +, -, () (eller tomt).</li><li><strong>Rutter:</strong> klicka p\xE5 en rutt f\xF6r att v\xE4lja eller avmarkera den, eller rensa alla val.</li><li><strong>F\xF6rarkoppling</strong> l\xF6ses automatiskt.</li><li><strong>Kr\xE4vda f\xE4lt:</strong> Distribut\xF6rsnamn.</li></ul>",
+      clearRoutesSelection: "Rensa ruttval",
       infoEditAddresses: "<h4>Redigera adress</h4><p>\xC4ndra en enskild adress.</p><ul><li><strong>Hush\xE5ll:</strong> positivt heltal (> 0).</li><li><strong>Exkluderade:</strong> noll eller positivt heltal (>= 0).</li><li><strong>Postnr:</strong> exakt 4 siffror (eller tomt).</li><li><strong>Kr\xE4vda f\xE4lt:</strong> Adress, Rutt.</li></ul>",
       infoEditRoutes: "<h4>Redigera rutt</h4><p>\xC4ndra ruttdata.</p><ul><li><strong>Rutt-ID:</strong> Kom ih\xE5g mellanslag (t.ex. A 10).</li><li><strong>Kr\xE4ver distribut\xF6r:</strong> Om ikryssad m\xE5ste du tilldela en distribut\xF6r.</li><li><strong>Extra blad:</strong> heltal (eller tomt).</li><li><strong>Kr\xE4vda f\xE4lt:</strong> Rutt-ID.</li></ul>",
       mapInfoFilter: '<strong>Filtrera:</strong> Anv\xE4nd "Filtrera efter rutt"-rullgardinsmenyn ovanf\xF6r kartan f\xF6r att endast visa adresser tilldelade en specifik rutt.',
@@ -4775,11 +4779,12 @@
         control.multiple = true;
         control.size = 10;
         control.setAttribute("data-type", "multiselect");
-        var assignedRoutes = Array.isArray(row[fieldName]) ? row[fieldName] : [];
+        var assignedRoutesNorm = getDistributorRoutes(row).map(normalizeRouteIdentifier);
         currentData.routes.forEach(function(rt) {
           var option2 = document.createElement("option");
           option2.value = rt.routeId;
-          if (assignedRoutes.indexOf(rt.routeId) !== -1) {
+          var normRtId = normalizeRouteIdentifier(rt.routeId);
+          if (assignedRoutesNorm.indexOf(normRtId) !== -1) {
             option2.selected = true;
           }
           var text = rt.routeId;
@@ -4789,6 +4794,42 @@
           option2.textContent = text;
           control.appendChild(option2);
         });
+        control.addEventListener("mousedown", function(event) {
+          if (event.target && event.target.tagName === "OPTION") {
+            event.preventDefault();
+            var scrollTop = control.scrollTop;
+            event.target.selected = !event.target.selected;
+            control.focus();
+            control.scrollTop = scrollTop;
+            control.dispatchEvent(new Event("change", { bubbles: true }));
+          }
+        });
+        var clearBtn = document.createElement("button");
+        clearBtn.type = "button";
+        clearBtn.id = "edit-modal-clear-routes";
+        clearBtn.className = "btn tertiary modal-clear-routes-btn";
+        clearBtn.textContent = t("clearRoutesSelection");
+        var syncClearBtnState = function() {
+          var anySelected = false;
+          for (var i = 0; i < control.options.length; i++) {
+            if (control.options[i].selected) {
+              anySelected = true;
+              break;
+            }
+          }
+          clearBtn.disabled = !anySelected;
+        };
+        clearBtn.addEventListener("click", function(event) {
+          event.preventDefault();
+          event.stopPropagation();
+          for (var i = 0; i < control.options.length; i++) {
+            control.options[i].selected = false;
+          }
+          control.dispatchEvent(new Event("change", { bubbles: true }));
+        });
+        control.addEventListener("change", syncClearBtnState);
+        syncClearBtnState();
+        label._extraActionBtn = clearBtn;
       } else if (tableName === "addresses" && fieldName === "route") {
         control = document.createElement("select");
         var emptyOpt = document.createElement("option");
@@ -4830,6 +4871,10 @@
       control.required = getRequiredFields(tableName).indexOf(fieldName) !== -1;
       control.setAttribute("data-field", fieldName);
       label.appendChild(control);
+      if (label._extraActionBtn) {
+        label.appendChild(label._extraActionBtn);
+        delete label._extraActionBtn;
+      }
       var errorDiv = document.createElement("div");
       errorDiv.className = "field-error-message";
       errorDiv.style.color = "var(--error-color, red)";
@@ -5129,14 +5174,12 @@
         normalizeDistributorRow(row);
         var oldDistName = editState.originalName;
         var newDistName = row.name;
-        currentData.routes.forEach(function(rt) {
-          if (rt.distributor === row.name || oldDistName && rt.distributor === oldDistName) {
-            rt.distributor = newDistName;
-            rt.driver = row.driverName || "";
-            rt.driverNr = row.driverNr || "";
-          }
-        });
         var newRoutes = row.routes || [];
+        var newRoutesNormSet = {};
+        newRoutes.forEach(function(rId) {
+          var normRId = normalizeRouteIdentifier(rId);
+          if (normRId) newRoutesNormSet[normRId] = true;
+        });
         newRoutes.forEach(function(rId) {
           var normRId = normalizeRouteIdentifier(rId);
           if (oldRoutes.map(normalizeRouteIdentifier).indexOf(normRId) === -1) {
@@ -5150,26 +5193,18 @@
               }
             });
           }
-          var matchedRoute = currentData.routes.find(function(rt) {
-            return normalizeRouteIdentifier(rt.routeId) === normRId;
-          });
-          if (matchedRoute) {
-            matchedRoute.distributor = row.name;
-            matchedRoute.driver = row.driverName || "";
-            matchedRoute.driverNr = row.driverNr || "";
-          }
         });
-        oldRoutes.forEach(function(rId) {
-          var normRId = normalizeRouteIdentifier(rId);
-          if (newRoutes.map(normalizeRouteIdentifier).indexOf(normRId) === -1) {
-            var matchedRoute = currentData.routes.find(function(rt) {
-              return normalizeRouteIdentifier(rt.routeId) === normRId;
-            });
-            if (matchedRoute && (matchedRoute.distributor === row.name || oldDistName && matchedRoute.distributor === oldDistName)) {
-              matchedRoute.distributor = "";
-              matchedRoute.driver = "";
-              matchedRoute.driverNr = "";
-            }
+        currentData.routes.forEach(function(rt) {
+          var normRtId = normalizeRouteIdentifier(rt.routeId);
+          if (newRoutesNormSet[normRtId]) {
+            rt.distributor = newDistName;
+            rt.requiresDistributor = true;
+            rt.driver = row.driverName || "";
+            rt.driverNr = row.driverNr || "";
+          } else if (rt.distributor === newDistName || oldDistName && rt.distributor === oldDistName) {
+            rt.distributor = "";
+            rt.driver = "";
+            rt.driverNr = "";
           }
         });
       } else if (editState.tableName === "routes") {

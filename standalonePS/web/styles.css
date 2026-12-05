@@ -874,6 +874,11 @@ a.mailto-link:hover {
   cursor: pointer;
   margin: 0;
 }
+.modal-clear-routes-btn {
+  justify-self: start;
+  padding: 0.3rem 0.65rem;
+  font-size: 0.82rem;
+}
 .modal-actions {
   display: flex;
   justify-content: flex-end;
